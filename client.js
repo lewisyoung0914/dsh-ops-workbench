@@ -665,13 +665,20 @@ window.__ModuleLoader__.load({
       .sc-agent-file-remove{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;cursor:pointer}
       .sc-agent-file-remove:hover{background:var(--dsw-alias-bg-layer-1)}
       .sc-agent-context{display:flex;align-items:center;gap:5px;padding:0 12px 9px;font-size:10.5px;color:var(--dsw-alias-label-secondary);flex:none}
-      .sc-agent-log{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:6px 10px 12px;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin;scrollbar-color:var(--dsw-alias-border-l2) transparent;scrollbar-gutter:stable;overscroll-behavior:contain}
+      .sc-agent-log{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:6px 10px 12px;display:flex;flex-direction:column;gap:8px;scrollbar-gutter:stable;overscroll-behavior:contain}
       .sc-agent-log > *{min-width:0;max-width:100%}
-      .sc-agent-log::-webkit-scrollbar{width:8px;height:8px}
-      .sc-agent-log::-webkit-scrollbar-track{background:transparent}
-      .sc-agent-log::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 35%,transparent);border:2px solid transparent;background-clip:padding-box;border-radius:999px}
-      .sc-agent-log::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 55%,transparent);border:2px solid transparent;background-clip:padding-box}
+      .sc-root ::-webkit-scrollbar{width:10px;height:10px}
+      .sc-root ::-webkit-scrollbar-track{background:transparent}
+      .sc-root ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 32%,transparent);border:2px solid transparent;background-clip:padding-box;border-radius:999px}
+      .sc-root ::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 58%,transparent);border:2px solid transparent;background-clip:padding-box}
+      .sc-root ::-webkit-scrollbar-corner{background:transparent}
+      .sc-agent-log::-webkit-scrollbar{width:10px;height:10px}
+      .sc-agent-log::-webkit-scrollbar-track{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 7%,transparent);border-radius:999px;margin:6px 0}
+      .sc-agent-log::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 48%,transparent);border:2px solid transparent;background-clip:padding-box;border-radius:999px}
+      .sc-agent-log::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 70%,transparent);border:2px solid transparent;background-clip:padding-box}
+      .sc-agent-log::-webkit-scrollbar-thumb:active{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 82%,transparent);border:2px solid transparent;background-clip:padding-box}
       .sc-agent-log::-webkit-scrollbar-corner{background:transparent}
+      @supports (-moz-appearance:none){.sc-agent-log{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--dsw-alias-label-secondary) 48%,transparent) transparent}}
       .sc-agent-empty,.sc-agent-loading{display:flex;flex-direction:column;gap:8px;padding:24px 8px;color:var(--dsw-alias-label-secondary);font-size:12px;text-align:center;align-items:center}
       .sc-agent-empty svg{color:var(--dsw-alias-label-secondary)}
       .sc-agent-loading{width:100%;align-items:stretch}
