@@ -310,6 +310,7 @@ window.__ModuleLoader__.load({
       'error.dockerUnavailable': 'Docker 不可用',
       'error.serverNotFound': '未找到服务器',
       'error.loadFailed': '加载失败',
+      'error.tabFailed': '这个标签页渲染失败',
       'error.saveFailed': '保存失败',
       'error.deleteFailed': '删除失败',
       'error.stateFailed': '无法读取服务器列表',
@@ -620,6 +621,7 @@ window.__ModuleLoader__.load({
       'error.dockerUnavailable': 'Docker is unavailable',
       'error.serverNotFound': 'Server not found',
       'error.loadFailed': 'Failed to load',
+      'error.tabFailed': 'This tab failed to render',
       'error.saveFailed': 'Failed to save',
       'error.deleteFailed': 'Failed to delete',
       'error.stateFailed': 'Could not read the server list',
@@ -1974,14 +1976,19 @@ window.__ModuleLoader__.load({
       const [logsTarget, setLogsTarget] = useState(null)
       const aliveRef = useRef(true)
       const lastTick = useRef(tick)
+      const inFlightRef = useRef(false)
 
       const load = useCallback(async () => {
+        if (inFlightRef.current) return
+        inFlightRef.current = true
         try {
           const data = await api(`docker?id=${encodeURIComponent(server.id)}`)
           if (!aliveRef.current) return
           setState({ loading: false, data, error: null })
         } catch (error) {
           if (aliveRef.current) setState((current) => ({ ...current, loading: false, error: error.message }))
+        } finally {
+          inFlightRef.current = false
         }
       }, [server.id])
 
@@ -2011,8 +2018,9 @@ window.__ModuleLoader__.load({
 
       if (state.loading && !state.data) {
         return h('div', { className: 'sc-inner' },
+          h('div', { className: 'sc-hint' }, t('common.loading')),
           h('div', { className: 'sc-skeleton', style: { height: 84 } }),
-          h('div', { className: 'sc-skeleton', style: { height: 420 } }),
+          h('div', { className: 'sc-skeleton', style: { height: 320 } }),
         )
       }
       const data = state.data
@@ -3976,6 +3984,27 @@ window.__ModuleLoader__.load({
       )
     }
 
+    class TabBoundary extends React.Component {
+      constructor(props) {
+        super(props)
+        this.state = { error: null }
+      }
+
+      static getDerivedStateFromError(error) {
+        return { error }
+      }
+
+      componentDidCatch(error) {
+        console.error('[server-console] tab render failed', error)
+      }
+
+      render() {
+        const error = this.state.error
+        if (!error) return this.props.children
+        return this.props.fallback ? this.props.fallback(error) : null
+      }
+    }
+
     function ServerConsolePanel({ t, localeCtx }) {
       const [connections, setConnections] = useState(null)
       const [loadError, setLoadError] = useState(null)
@@ -4256,6 +4285,9 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'sc-body' },
+            h(TabBoundary, {
+              fallback: (error) => h(ErrorBox, { message: `${t('error.tabFailed')}: ${error?.message ?? String(error)}` }),
+            },
             loadError
               ? h(ErrorBox, { message: `${t('error.stateFailed')}: ${loadError}`, onRetry: loadConnections, retryLabel: t('common.retry') })
               : connections === null
@@ -4273,6 +4305,7 @@ window.__ModuleLoader__.load({
                         : tab === 'qps'
                           ? h(QpsTab, { key: `${selected.id}:${selected.revision ?? 0}`, t, server: selected, tick, historyRef: qpsHistoryRef })
                           : h(LogsTab, { key: `${selected.id}:${selected.revision ?? 0}:${logUnit}`, t, server: selected, tick, initialUnit: logUnit }),
+            ),
           ),
         ),
         dialog ? h(ConnectionForm, { t, mode: dialog.mode, server: dialog.server, onClose: () => setDialog(null), onSaved }) : null,
