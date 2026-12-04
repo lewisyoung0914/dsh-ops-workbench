@@ -220,6 +220,7 @@ window.__ModuleLoader__.load({
       'agent.toolResult': '工具结果',
       'agent.copy': '复制',
       'agent.history': '历史对话',
+      'agent.newSession': '新对话',
       'agent.attachFile': '添加文件',
       'agent.uploading': '上传中',
       'agent.uploadFailed': '上传失败',
@@ -529,6 +530,7 @@ window.__ModuleLoader__.load({
       'agent.toolResult': 'Tool result',
       'agent.copy': 'Copy',
       'agent.history': 'Conversation history',
+      'agent.newSession': 'New conversation',
       'agent.attachFile': 'Attach file',
       'agent.uploading': 'Uploading',
       'agent.uploadFailed': 'Upload failed',
@@ -3786,6 +3788,14 @@ window.__ModuleLoader__.load({
           h('div', { className: 'sc-eyebrow' }, 'DSH Agent'),
           h('div', { className: 'sc-agent-server', title: `${server.name} · ${server.host}` }, `${server.name} · ${server.host}`),
         ),
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
+        h('button', {
+          className: 'sc-agent-history-btn',
+          title: t('agent.newSession'),
+          'aria-label': t('agent.newSession'),
+          disabled: busy || creatingRef.current,
+          onClick: () => { setHistoryOpen(false); createSession() },
+        }, h(Icon, { name: 'plus', size: 14 })),
         historyIds.length > 1
           ? h('div', { className: 'sc-agent-history', ref: historyRef },
               h('button', {
@@ -3812,6 +3822,7 @@ window.__ModuleLoader__.load({
                 : null,
             )
           : null,
+        ),
       )
 
       return h('aside', { className: 'sc-agent', 'aria-label': t('agent.title'), style: { width: `${width}px`, flexBasis: `${width}px` } },
