@@ -4,7 +4,7 @@ DeepSeek Harness 服务器控制台插件源码。
 
 ## 内容
 
-- `index.js` / `lib/`：Host 侧 SSH 采集、HTTP bridge、Agent 工具
+- `index.js` / `lib/`：Host 侧 SSH 采集、HTTP bridge、Agent 工具（主机概览 / systemd / Kubernetes / Docker / QPS / 日志）
 - `client.js`：Client 侧面板、图表、Kubernetes、Agent 对话
 - `locale/`：中英文界面文案
 - `docs/DETAIL.md`：详细设计与使用说明

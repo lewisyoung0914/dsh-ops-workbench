@@ -1,6 +1,6 @@
 {
     "name":  "@local/server-console",
-    "version":  "1.1.0",
+    "version":  "1.2.0",
     "private":  true,
     "type":  "module",
     "description":  "DeepSeek Harness 服务器控制台：SSH 主机监控、systemd 服务、Kubernetes、QPS、错误日志，以及绑定当前服务器的 DSH Agent 对话。",

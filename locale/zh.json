@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "服务器控制台",
-    "description": "通过 SSH 管理服务器连接，查看主机状态、systemd 服务、Kubernetes 节点/命名空间/Pod、QPS 与错误日志，并内置绑定当前服务器的 DSH Agent 对话；只执行只读命令。",
+    "description": "通过 SSH 管理服务器连接，查看主机状态、systemd 服务、Kubernetes 节点/命名空间/Pod、Docker 容器与资源占用、QPS 与错误日志，并内置绑定当前服务器的 DSH Agent 对话；只执行只读命令。",
     "detail": "docs/DETAIL.md"
   }
 }

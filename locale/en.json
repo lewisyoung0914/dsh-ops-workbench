@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Server console",
-    "description": "Manage SSH server connections and inspect host health, systemd services, Kubernetes nodes/namespaces/pods, QPS, and error logs using read-only commands, with a server-bound DSH Agent chat.",
+    "description": "Manage SSH server connections and inspect host health, systemd services, Kubernetes nodes/namespaces/pods, Docker containers and resource usage, QPS, and error logs using read-only commands, with a server-bound DSH Agent chat.",
     "detail": "docs/DETAIL.md"
   }
 }

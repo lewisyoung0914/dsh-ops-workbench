@@ -1,6 +1,6 @@
 # 服务器控制台
 
-服务器控制台把常用 SSH 巡检集中到 DSH 的侧边栏面板：管理连接、查看主机资源、浏览 systemd 服务和 Kubernetes 资源、采样 QPS、读取错误日志，并内置一个绑定到当前服务器的 DSH Agent 对话栏。所有远程操作都是只读命令，不会启动、停止或修改服务器上的任何内容。
+服务器控制台把常用 SSH 巡检集中到 DSH 的侧边栏面板：管理连接、查看主机资源、浏览 systemd 服务和 Kubernetes / Docker 资源、采样 QPS、读取错误日志，并内置一个绑定到当前服务器的 DSH Agent 对话栏。所有远程操作都是只读命令，不会启动、停止或修改服务器上的任何内容。
 
 ## 功能
 
@@ -8,6 +8,7 @@
 - **连接测试**：保存前即可验证 SSH 凭据，显示主机名、系统版本、登录用户和握手耗时。
 - **主机概览**：CPU 使用率与用户态/系统态/IO 等待拆分、内存与 Swap、磁盘挂载点占用、网络收发速率、负载、运行时间、高 CPU 进程；CPU 趋势图按时间轴绘制并保留最近采样，鼠标悬停显示采样时刻和具体数值。
 - **Kubernetes**：自动读取 kubeconfig，展示节点（状态、角色、版本、内网 IP、Pod 数、CPU/内存用量）和命名空间（Pod 状态计数）。点击命名空间行或「查看 Pods」会进入该命名空间的独立 Pods 页，可用「返回命名空间」回到列表；Pod 行提供「详情 / 日志」只读操作，查看 Pod 元数据与最近容器日志。
+- **Docker**：读取 Docker 引擎版本、宿主系统与存储驱动，汇总运行中/暂停/已停止容器数量与镜像数；容器列表展示镜像、状态、CPU 占用（含条形图）、内存用量与百分比、网络收发、端口映射和进程数，支持按容器名或镜像搜索，行内可查看容器最近日志；主机存在 Docker 时同时展示 `docker system df` 的镜像/容器/卷/构建缓存磁盘占用。检测不到 Docker 或当前 SSH 用户无权访问 docker.sock 时给出对应提示。
 - **服务**：列出所有 systemd 服务，汇总运行中、失败、未运行数量，支持按服务名或描述搜索；打开服务详情可查看主进程、内存、任务数、启动时间、单元文件和最近日志。
 - **QPS**：自动检测 Nginx 访问日志或 Kubernetes API Server 指标，也可以为单个连接配置一条返回计数值的只读命令。停留在 QPS 页时每 5 秒采样一次，并按时间轴绘制折线图。
 - **错误日志**：查看系统 error 级日志、指定 systemd 服务的日志，或 Nginx 错误日志；支持行数、关键字过滤和自动刷新。
@@ -18,7 +19,7 @@
 1. 点击侧边栏的服务器图标进入面板。
 2. 点击「添加服务器」，填写主机、端口、用户名和密码或私钥。
 3. 可先点「测试连接」确认凭据，再保存。
-4. 在左侧选择服务器，使用「概览 / Kubernetes / 服务 / QPS / 错误日志」标签查看数据。
+4. 在左侧选择服务器，使用「概览 / Kubernetes / Docker / 服务 / QPS / 错误日志」标签查看数据。
 5. 左侧 Agent 栏会自动为该服务器准备一个 DSH 会话；输入问题即可。需要权限确认时，确认卡片会出现在输入框上方。
 6. Agent 栏和服务器列表之间、服务器列表和详情之间有可拖拽的分隔条；宽度会保存在 localStorage。服务器列表也可以收起，收起后从主区域左上角重新展开。
 
@@ -37,7 +38,7 @@
 - 密码、私钥和私钥口令使用 AES-256-GCM 加密后保存在 `$DSH_HOME/storages/server-console/secrets.json`，密钥文件为同目录下的 `secret.key`。
 - 连接元数据保存在同目录的 `connections.json`，不包含明文密钥。
 - 加密密钥与数据位于同一用户目录，安全性依赖操作系统账户权限；请确保 DSH 主目录只对本人可读。
-- 面板只调用固定的巡检命令：读取 `/proc`、`df`、`ps`、`systemctl show/list-units`、`journalctl`、`tail`，以及 QPS 检测和 Kubernetes 读取所需的 `wc`/`kubectl get`/`kubectl get --raw`/`kubectl logs`。唯一的可变命令是用户自己配置的 QPS 命令；Kubernetes 操作按钮均为只读，不提供删除、重启或扩缩容。
+- 面板只调用固定的巡检命令：读取 `/proc`、`df`、`ps`、`systemctl show/list-units`、`journalctl`、`tail`，Docker 巡检所需的 `docker info/version/ps/stats/system df/logs`，以及 QPS 检测和 Kubernetes 读取所需的 `wc`/`kubectl get`/`kubectl get --raw`/`kubectl logs`。唯一的可变命令是用户自己配置的 QPS 命令；Kubernetes 操作按钮均为只读，不提供删除、重启或扩缩容；Docker 仅提供查看，不提供启动、停止、重启或删除容器。
 - Host 侧的 HTTP 接口只接受带请求标记、且已通过 DSH 连接认证的调用；跨站请求无法携带该标记，也无法通过预检。
 - Agent 栏使用 DSH 的正常会话与权限流程；会话映射（服务器 ID → 会话 ID）保存在浏览器 localStorage，不包含 SSH 凭据。Agent 看到的服务器上下文来自当前选中的连接，查询服务器时使用只读的 `server_console` 工具。
 
@@ -48,6 +49,7 @@
 - QPS 自定义命令会以 SSH 用户身份执行，并明文保存在连接配置中；请只填写只读命令，不要在其中放置密钥。
 - 服务资源用量只在服务详情中展示当前值，不保留历史。
 - Kubernetes 页需要主机上存在 `kubectl` 和可读的 kubeconfig；没有 metrics-server 时节点 CPU/内存用量显示为 —。
+- Docker 页需要主机上存在 `docker` 命令，且 SSH 用户能访问 `/var/run/docker.sock`（通常在 `docker` 组内）；`docker stats` 只覆盖运行中的容器，已停止容器不显示 CPU/内存。容器日志按行数截断，超长单行会被 `docker logs --tail` 截断。
 - CPU 趋势和 QPS 折线在浏览器端按采样时间累积；CPU 只在概览页打开时每 5 秒采样，刷新页面后历史从 localStorage 恢复。
 - QPS 依赖单调递增的计数；日志轮转或计数重置时该次采样会显示为 0。
 - 主机指标为采样值，网络与 CPU 使用率来自约 400ms 的两次 `/proc` 读取。
