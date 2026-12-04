@@ -108,6 +108,10 @@ window.__ModuleLoader__.load({
       'docker.diskCount': '数量',
       'docker.diskSize': '大小',
       'docker.diskReclaimable': '可回收',
+      'docker.diskHint': 'docker system df 需要统计所有镜像层，比较慢；需要时再点按钮查询。',
+      'docker.loadDisk': '查询磁盘占用',
+      'docker.usageLoading': '正在采集用量…',
+      'docker.usageFailed': '用量采集超时，可点刷新重试',
       'docker.id': '容器 ID',
       'docker.createdAt': '创建时间',
       'docker.summaryCpu': 'CPU 合计',
@@ -419,6 +423,10 @@ window.__ModuleLoader__.load({
       'docker.diskCount': 'Count',
       'docker.diskSize': 'Size',
       'docker.diskReclaimable': 'Reclaimable',
+      'docker.diskHint': 'docker system df walks every image layer and is slow; load it only when needed.',
+      'docker.loadDisk': 'Check disk usage',
+      'docker.usageLoading': 'Collecting usage…',
+      'docker.usageFailed': 'Usage timed out; refresh to retry',
       'docker.id': 'Container ID',
       'docker.createdAt': 'Created',
       'docker.summaryCpu': 'CPU total',
@@ -1972,25 +1980,63 @@ window.__ModuleLoader__.load({
 
     function DockerTab({ t, server, tick }) {
       const [state, setState] = useState({ loading: true, data: null, error: null })
+      const [usage, setUsage] = useState({ loading: false, data: null, error: null })
+      const [disk, setDisk] = useState({ loading: false, data: null, error: null })
       const [query, setQuery] = useState('')
       const [logsTarget, setLogsTarget] = useState(null)
       const aliveRef = useRef(true)
       const lastTick = useRef(tick)
-      const inFlightRef = useRef(false)
+      const inventoryRef = useRef(false)
+      const usageRef = useRef(false)
+      const diskRef = useRef(false)
+      const lastUsageAt = useRef(0)
+
+      const loadDisk = useCallback(async () => {
+        if (diskRef.current) return
+        diskRef.current = true
+        setDisk((current) => ({ ...current, loading: true }))
+        try {
+          const data = await api(`docker-disk?id=${encodeURIComponent(server.id)}`)
+          if (!aliveRef.current) return
+          setDisk({ loading: false, data, error: null })
+        } catch (error) {
+          if (aliveRef.current) setDisk({ loading: false, data: null, error: error.message })
+        } finally {
+          diskRef.current = false
+        }
+      }, [server.id])
+
+      const loadUsage = useCallback(async () => {
+        if (usageRef.current) return
+        usageRef.current = true
+        lastUsageAt.current = Date.now()
+        setUsage((current) => ({ ...current, loading: true }))
+        try {
+          const data = await api(`docker-usage?id=${encodeURIComponent(server.id)}`)
+          if (!aliveRef.current) return
+          setUsage({ loading: false, data, error: null })
+        } catch (error) {
+          if (aliveRef.current) setUsage({ loading: false, data: null, error: error.message })
+        } finally {
+          usageRef.current = false
+        }
+      }, [server.id])
 
       const load = useCallback(async () => {
-        if (inFlightRef.current) return
-        inFlightRef.current = true
+        if (inventoryRef.current) return
+        inventoryRef.current = true
         try {
           const data = await api(`docker?id=${encodeURIComponent(server.id)}`)
           if (!aliveRef.current) return
           setState({ loading: false, data, error: null })
+          // The list is already on screen; CPU/memory arrive with the slower usage pass.
+          if (data?.available) loadUsage()
         } catch (error) {
           if (aliveRef.current) setState((current) => ({ ...current, loading: false, error: error.message }))
         } finally {
-          inFlightRef.current = false
+          inventoryRef.current = false
         }
-      }, [server.id])
+      }, [server.id, loadUsage])
 
       useEffect(() => {
         aliveRef.current = true
@@ -2006,10 +2052,16 @@ window.__ModuleLoader__.load({
         if (tick !== lastTick.current) {
           lastTick.current = tick
           load()
+          // `docker stats` is expensive on large hosts; refresh it at most once a minute.
+          if (Date.now() - lastUsageAt.current > 60000) loadUsage()
         }
-      }, [tick, load])
+      }, [tick, load, loadUsage])
 
-      const containers = state.data?.containers ?? []
+      const usageById = useMemo(() => new Map((usage.data?.containers ?? []).map((item) => [item.id, item])), [usage.data])
+      const containers = useMemo(
+        () => (state.data?.containers ?? []).map((item) => ({ ...item, ...(usageById.get(item.id) ?? {}) })),
+        [state.data, usageById],
+      )
       const filtered = useMemo(() => {
         const value = query.trim().toLowerCase()
         if (!value) return containers
@@ -2037,6 +2089,10 @@ window.__ModuleLoader__.load({
       }
       const summary = data.summary ?? {}
       const daemon = data.daemon ?? {}
+      const usageReady = Boolean(usage.data)
+      const usageCpu = usageReady ? containers.reduce((sum, item) => sum + (item.cpuPct ?? 0), 0) : null
+      const usagePids = usageReady ? containers.reduce((sum, item) => sum + (item.pids ?? 0), 0) : null
+      const usageState = usage.loading ? t('docker.usageLoading') : usage.error ? t('docker.usageFailed') : ''
       return h(React.Fragment, null,
         h('div', { className: 'sc-inner' },
           state.error ? h(ErrorBox, { message: `${t('docker.loadFailed')}: ${state.error}`, onRetry: load, retryLabel: t('common.retry') }) : null,
@@ -2062,7 +2118,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'sc-stat' }, h('div', { className: 'k' }, t('docker.running')), h('div', { className: 'v' }, `${summary.running ?? 0} / ${summary.total ?? 0}`)),
             h('div', { className: 'sc-stat' }, h('div', { className: 'k' }, t('docker.stopped')), h('div', { className: 'v' }, formatNumber(summary.stopped ?? 0))),
             h('div', { className: 'sc-stat' }, h('div', { className: 'k' }, t('docker.images')), h('div', { className: 'v' }, summary.images === null || summary.images === undefined ? '—' : formatNumber(summary.images))),
-            h('div', { className: 'sc-stat' }, h('div', { className: 'k' }, t('docker.summaryCpu')), h('div', { className: 'v' }, `${Number(summary.cpuPct ?? 0).toFixed(2)}%`)),
+            h('div', { className: 'sc-stat' }, h('div', { className: 'k' }, t('docker.summaryCpu')), h('div', { className: 'v' }, usageCpu === null ? (usage.loading ? '…' : '—') : `${usageCpu.toFixed(2)}%`)),
           ),
           h(
             'div',
@@ -2071,7 +2127,7 @@ window.__ModuleLoader__.load({
               h(Pill, { tone: 'success' }, `${t('docker.running')} ${summary.running ?? 0}`),
               (summary.paused ?? 0) > 0 ? h(Pill, { tone: 'warn' }, `${t('docker.paused')} ${summary.paused}`) : null,
               h(Pill, { tone: 'idle' }, `${t('docker.stopped')} ${summary.stopped ?? 0}`),
-              (summary.pids ?? 0) > 0 ? h(Pill, { tone: 'idle' }, `${t('docker.summaryPids')} ${summary.pids}`) : null,
+              usagePids ? h(Pill, { tone: 'idle' }, `${t('docker.summaryPids')} ${usagePids}`) : null,
             ),
             h('div', { className: 'sc-spacer' }),
             h(
@@ -2087,7 +2143,7 @@ window.__ModuleLoader__.load({
               }),
               h('span', { style: { position: 'absolute', left: 10, top: 10, color: 'var(--dsw-alias-label-secondary)', pointerEvents: 'none' } }, h(Icon, { name: 'search', size: 14 })),
             ),
-            h('button', { className: 'sc-btn', onClick: load }, h(Icon, { name: 'refresh', size: 14 }), t('common.refresh')),
+            h('button', { className: 'sc-btn', onClick: () => { loadUsage(); load() } }, h(Icon, { name: 'refresh', size: 14 }), t('common.refresh')),
           ),
           h(Card, {
             title: t('docker.containers'),
@@ -2115,14 +2171,14 @@ window.__ModuleLoader__.load({
                           h('td', null, h('div', { className: 'sc-truncate', style: { maxWidth: 260 }, title: container.image }, container.image || '—')),
                           h('td', null, h(DockerStatePill, { t, container })),
                           h('td', null, h('div', { className: 'sc-mini-metric' },
-                            h('span', null, container.cpuPct === null ? '—' : `${Number(container.cpuPct).toFixed(2)}%`),
+                            h('span', null, container.cpuPct === null || container.cpuPct === undefined ? (usage.loading ? '…' : '—') : `${Number(container.cpuPct).toFixed(2)}%`),
                             h(Bar, { value: container.cpuPct ?? 0, tone: (container.cpuPct ?? 0) >= 80 ? 'warn' : 'success' }),
                           )),
                           h('td', null, h('div', { className: 'sc-mini-metric' },
                             h('span', { style: { fontSize: 11 } }, dockerMemoryText(container)),
                             h(Bar, { value: container.memPct ?? 0, tone: (container.memPct ?? 0) >= 85 ? 'warn' : 'success' }),
                           )),
-                          h('td', { className: 'sc-muted sc-mono', style: { fontSize: 11 } }, container.netRx === null ? '—' : `↓ ${formatBytes(container.netRx)} ↑ ${formatBytes(container.netTx)}`),
+                          h('td', { className: 'sc-muted sc-mono', style: { fontSize: 11 } }, container.netRx === null || container.netRx === undefined ? (usage.loading ? '…' : '—') : `↓ ${formatBytes(container.netRx)} ↑ ${formatBytes(container.netTx)}`),
                           h('td', { className: 'sc-mono', style: { fontSize: 11 } }, h('div', { className: 'sc-truncate', style: { maxWidth: 220 }, title: container.ports }, container.ports || '—')),
                           h('td', null, h('button', { className: 'sc-btn ghost', onClick: (event) => { event.stopPropagation(); setLogsTarget(container) } }, t('common.viewLogs'))),
                         ),
@@ -2131,7 +2187,7 @@ window.__ModuleLoader__.load({
               ),
             ),
           ),
-          (data.diskUsage ?? []).length > 0
+          disk.data?.diskUsage?.length
             ? h(Card, { title: t('docker.disk'), icon: 'disk', style: { marginTop: 14 } },
                 h('div', { className: 'sc-table-wrap', style: { border: 0 } },
                   h('table', { className: 'sc-table' },
@@ -2141,7 +2197,7 @@ window.__ModuleLoader__.load({
                       h('th', { style: { textAlign: 'right' } }, t('docker.diskSize')),
                       h('th', { style: { textAlign: 'right' } }, t('docker.diskReclaimable')),
                     )),
-                    h('tbody', null, data.diskUsage.map((row) =>
+                    h('tbody', null, disk.data.diskUsage.map((row) =>
                       h('tr', { key: row.type },
                         h('td', null, row.type),
                         h('td', { className: 'sc-mono', style: { textAlign: 'right' } }, row.count === null ? '—' : row.count),
@@ -2152,8 +2208,14 @@ window.__ModuleLoader__.load({
                   ),
                 ),
               )
-            : null,
-          h('div', { className: 'sc-hint' }, `${t('common.updated')} ${formatClock(data.collectedAt)}`),
+            : h(Card, { title: t('docker.disk'), icon: 'disk', style: { marginTop: 14 } },
+                h('div', { className: 'sc-hint', style: { padding: 0 } }, disk.error ? `${t('docker.loadFailed')}: ${disk.error}` : t('docker.diskHint')),
+                h('button', { className: 'sc-btn', style: { marginTop: 8 }, disabled: disk.loading, onClick: loadDisk },
+                  h(Icon, { name: disk.loading ? 'refresh' : 'disk', size: 14 }),
+                  disk.loading ? t('common.loading') : t('docker.loadDisk'),
+                ),
+              ),
+          h('div', { className: 'sc-hint' }, `${t('common.updated')} ${formatClock(data.collectedAt)}${usageState ? ` · ${usageState}` : ''}`),
         ),
         logsTarget ? h(DockerContainerModal, { t, server, container: logsTarget, onClose: () => setLogsTarget(null) }) : null,
       )
