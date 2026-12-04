@@ -253,6 +253,7 @@ window.__ModuleLoader__.load({
       'agent.chooseOption': '请先选择一个选项或填写回答',
       'agent.customAnswer': '输入回答',
       'agent.permissionRequest': '需要你的确认',
+      'agent.question': '需要你的选择',
       'agent.failed': '失败',
       'agent.done': '完成',
       'agent.createFailed': '创建会话失败',
@@ -561,6 +562,7 @@ window.__ModuleLoader__.load({
       'agent.chooseOption': 'Choose an option or type an answer first',
       'agent.customAnswer': 'Type an answer',
       'agent.permissionRequest': 'Your confirmation is needed',
+      'agent.question': 'Your answer is needed',
       'agent.failed': 'failed',
       'agent.done': 'done',
       'agent.createFailed': 'Could not create a session',
@@ -3167,6 +3169,60 @@ window.__ModuleLoader__.load({
       return items.slice(-240)
     }
 
+    const ASK_QUESTION_TOOLS = /^(ask_user_question|ask-user-question|askUserQuestion)$/i
+
+    function parseAskQuestions(raw) {
+      if (raw === undefined || raw === null) return null
+      let value = raw
+      if (typeof raw === 'string') {
+        try { value = JSON.parse(raw) } catch { return null }
+      }
+      const list = Array.isArray(value?.questions) ? value.questions : Array.isArray(value) ? value : null
+      if (!list) return null
+      const questions = list
+        .filter((item) => item && typeof item === 'object' && typeof item.id === 'string' && typeof item.question === 'string')
+        .map((item) => ({
+          id: item.id,
+          question: item.question,
+          ...(typeof item.detail === 'string' && item.detail ? { detail: item.detail } : {}),
+          ...(typeof item.header === 'string' && item.header ? { header: item.header } : {}),
+          ...(Array.isArray(item.options) ? { options: item.options.filter((option) => option && typeof option.label === 'string') } : {}),
+          ...(item.multiSelect === true ? { multiSelect: true } : {}),
+          ...(item.intent && typeof item.intent === 'object' ? { intent: item.intent } : {}),
+        }))
+      return questions.length > 0 ? questions : null
+    }
+
+    /**
+     * Pending `ask_user_question` tool calls derived from the session event window.
+     * The session projection is authoritative when it is available, but a card must
+     * never depend on it: the same tool call is what the Agent is actually waiting on.
+     */
+    function pendingAskRows(entries) {
+      const calls = new Map()
+      const answered = new Set()
+      for (const entry of entries ?? []) {
+        const event = entry?.event
+        if (!event) continue
+        if (event.type === 'tool/call') {
+          const name = String(event.data?.name ?? '')
+          if (!ASK_QUESTION_TOOLS.test(name)) continue
+          const questions = parseAskQuestions(event.data?.arguments)
+          if (!questions) continue
+          calls.set(String(event.data?.callId ?? ''), {
+            callId: String(event.data?.callId ?? ''),
+            name,
+            questions,
+            seq: event.seq,
+          })
+        } else if (event.type === 'tool/result') {
+          const id = event.data?.message?.toolCallId
+          if (id) answered.add(String(id))
+        }
+      }
+      return [...calls.values()].filter((row) => row.callId && !answered.has(row.callId))
+    }
+
     function AgentQuestions({ t, sessionId, rows, remote, onError }) {
       const [drafts, setDrafts] = useState({})
       const [busy, setBusy] = useState('')
@@ -3197,8 +3253,10 @@ window.__ModuleLoader__.load({
       }
 
       return h('div', { className: 'sc-agent-questions' },
-        rows.map((row) => h('div', { key: row.callId, className: 'sc-question-card' },
-          h('div', { className: 'sc-question-head' }, h(Icon, { name: 'lock', size: 14 }), t('agent.permissionRequest')),
+        rows.map((row) => {
+          const approval = (row.questions ?? []).some((question) => question?.intent?.kind === 'approval' || question?.intent?.kind === 'plan-review')
+          return h('div', { key: row.callId, className: 'sc-question-card' },
+          h('div', { className: 'sc-question-head' }, h(Icon, { name: approval ? 'lock' : 'info', size: 14 }), approval ? t('agent.permissionRequest') : t('agent.question')),
           (row.questions ?? []).map((question) => {
             const key = `${row.callId}:${question.id}`
             const draft = drafts[key] ?? { selected: [], custom: '' }
@@ -3238,7 +3296,8 @@ window.__ModuleLoader__.load({
           h('div', { style: { display: 'flex', justifyContent: 'flex-end', marginTop: 8 } },
             h('button', { className: 'sc-btn primary', disabled: busy === row.callId, onClick: () => answer(row) }, busy === row.callId ? t('agent.sending') : t('agent.answer')),
           ),
-        )),
+          )
+        })
       )
     }
 
@@ -3562,6 +3621,12 @@ window.__ModuleLoader__.load({
       const items = useMemo(() => chatItems(windowState?.entries ?? []), [windowState])
       const running = snapshot?.running === true
       const busy = running || sending
+      const questionRows = useMemo(() => {
+        const derived = pendingAskRows(windowState?.entries ?? [])
+        const seen = new Set(derived.map((row) => row.callId))
+        const extra = (questions ?? []).filter((row) => row?.callId && !seen.has(row.callId))
+        return [...derived, ...extra]
+      }, [windowState, questions])
       const sessionError = snapshot?.promptError?.error?.message ?? snapshot?.lastAgentError ?? null
       const displayError = error ?? sessionError
       const historyIds = [...new Set([sessionId, ...(entry.ids ?? [])].filter(Boolean))].slice(0, 8)
@@ -3635,7 +3700,7 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         const node = logRef.current
         if (node && stickRef.current) node.scrollTop = node.scrollHeight
-      }, [bottomKey, running, questions.length])
+      }, [bottomKey, running, questionRows.length])
 
       const send = async () => {
         const text = draft.trim()
@@ -3762,7 +3827,7 @@ window.__ModuleLoader__.load({
           h('span', null, `${t('agent.running')} · ${elapsed}s`),
           h('button', { className: 'sc-btn ghost', onClick: stop }, t('agent.stop')),
         ) : null,
-        h(AgentQuestions, { t, sessionId, rows: questions, remote, onError: setError }),
+        h(AgentQuestions, { t, sessionId, rows: questionRows, remote, onError: setError }),
         h('div', { className: 'sc-agent-compose' },
           h('div', { className: 'sc-agent-composer' },
             h('input', {
