@@ -1,0 +1,4 @@
+- insert:
+    - id: server-console
+      name: '@local/server-console'
+      config: {}
