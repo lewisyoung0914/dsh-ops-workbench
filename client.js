@@ -3480,7 +3480,32 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function AgentPanel({ t, server, dshCtx, width = 340 }) {
+    /**
+     * Sessions created for a saved server are ordinary DSH sessions, so they are
+     * catalogued like any other. Run them in the plugin's own workspace directory and
+     * register that directory as a DSH workspace, so the session list groups them
+     * together instead of mixing them into a project.
+     */
+    async function agentSessionOptions(remote, workspaceDir) {
+      const home = remote?.$host?.home
+      const cwd = typeof workspaceDir === 'string' && workspaceDir.trim()
+        ? workspaceDir
+        : typeof home === 'string' && home.trim()
+          ? `${home.replace(/[\\/]+$/, '')}/server-console-sessions`
+          : ''
+      if (!cwd) return {}
+      const options = { cwd }
+      try {
+        const created = await remote?.workspace?.create({ path: cwd })
+        const workspaceId = created?.value?.workspace?.workspaceId
+        if (created?.ok && typeof workspaceId === 'string') options.workspaceId = workspaceId
+      } catch {
+        // An unregistered workspace still groups by cwd; never block the session on it.
+      }
+      return options
+    }
+
+    function AgentPanel({ t, server, dshCtx, width = 340, workspaceDir = '' }) {
       const sessions = dshCtx.sessions
       const remote = dshCtx.remote
       const fileUpload = dshCtx.fileUpload
@@ -3553,14 +3578,21 @@ window.__ModuleLoader__.load({
         creatingRef.current = true
         setError(null)
         try {
-          let id
-          if (typeof sessions.create === 'function') {
-            id = await sessions.create({})
-          } else {
-            const result = await remote.session.create({})
+          const create = async (options) => {
+            if (typeof sessions.create === 'function') return sessions.create(options)
+            const result = await remote.session.create(options)
             if (!result?.ok) throw new Error(result?.error?.message ?? t('agent.createFailed'))
-            id = result.value.sessionId
             try { await sessions.refresh() } catch {}
+            return result.value.sessionId
+          }
+          const options = await agentSessionOptions(remote, workspaceDir)
+          let id
+          try {
+            id = await create(options)
+          } catch (cause) {
+            // A Host that rejects the dedicated workspace still gets a usable session.
+            if (!options.cwd) throw cause
+            id = await create({})
           }
           record(id)
           return id
@@ -3570,7 +3602,7 @@ window.__ModuleLoader__.load({
         } finally {
           creatingRef.current = false
         }
-      }, [record, remote, sessions, t])
+      }, [record, remote, sessions, t, workspaceDir])
 
       useEffect(() => {
         if (!sessionId && !creatingRef.current) {
@@ -3936,6 +3968,7 @@ window.__ModuleLoader__.load({
     function ServerConsolePanel({ t, localeCtx }) {
       const [connections, setConnections] = useState(null)
       const [loadError, setLoadError] = useState(null)
+      const [workspaceDir, setWorkspaceDir] = useState('')
       const [selectedId, setSelectedId] = useState(null)
       const [statuses, setStatuses] = useState({})
       const [tab, setTab] = useState('overview')
@@ -4009,6 +4042,7 @@ window.__ModuleLoader__.load({
         try {
           const data = await api('state')
           setConnections(data.connections)
+          setWorkspaceDir(typeof data.workspace === 'string' ? data.workspace : '')
           setLoadError(null)
           setSelectedId((current) => (data.connections.some((item) => item.id === current) ? current : data.connections[0]?.id ?? null))
         } catch (error) {
@@ -4066,7 +4100,7 @@ window.__ModuleLoader__.load({
         { className: 'sc-root' },
         h('style', null, CSS),
         selected
-          ? h(AgentPanel, { key: selected.id, t, server: selected, dshCtx: localeCtx, width: agentWidth })
+          ? h(AgentPanel, { key: selected.id, t, server: selected, dshCtx: localeCtx, width: agentWidth, workspaceDir })
           : null,
         selected
           ? h('div', {
