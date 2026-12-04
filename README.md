@@ -1,83 +1,86 @@
-# 服务器控制台 · server-console
+**English** | [中文](README.zh.md)
 
-给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 用的服务器巡检面板：把 SSH 巡检、systemd、Kubernetes、Docker、QPS、错误日志，以及一个绑定当前服务器的 DSH Agent 对话，收进侧边栏的一个面板里。
+# Server Console · server-console
 
-**所有远程命令都是只读的** —— 不会启动、停止、重启、删除或修改服务器上的任何东西。
+A server inspection panel for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): SSH inspection, systemd, Kubernetes, Docker, QPS, error logs, and a DSH Agent conversation bound to the selected server — all inside one sidebar panel.
 
-![概览](docs/screenshots/overview.png)
+**Every remote command is read-only** — nothing is started, stopped, restarted, deleted or modified on your hosts.
 
-## 功能一览
+![Overview](docs/screenshots/overview.png)
 
-| 模块 | 内容 |
+## What it does
+
+| Module | Contents |
 |---|---|
-| 连接管理 | 添加、编辑、删除服务器；名称、地址、端口、用户名、密码或私钥、备注；保存前「测试连接」显示主机名、系统版本、登录用户与握手耗时 |
-| 概览 | CPU 使用率与用户态/系统态/IO 等待拆分、内存与 Swap、磁盘挂载点、网络收发速率、负载、运行时间、高 CPU 进程；CPU 趋势图悬停显示采样时刻与数值 |
-| Kubernetes | 自动读取 kubeconfig；节点（状态、角色、版本、内网 IP、Pod 数、CPU/内存用量）与命名空间（Pod 状态计数）；点命名空间进入独立 Pods 页，Pod 行提供详情与日志 |
-| Docker | 引擎版本、宿主系统、存储驱动；运行中/暂停/已停止容器数与镜像数；容器列表含镜像、状态、CPU、内存、网络收发、端口、进程数，支持搜索与行内日志；磁盘占用按需查询 |
-| 服务 | 全部 systemd 服务与运行中/失败/未运行汇总；按名称或描述搜索；详情含主进程、内存、任务数、启动时间、单元文件和最近日志 |
-| QPS | 自动检测 Nginx 访问日志或 Kubernetes API Server 指标，也可为单个连接配置一条返回计数值的只读命令；停留在此页时每 5 秒采样并绘制折线 |
-| 错误日志 | 系统 error 级日志、指定 systemd 服务日志、Nginx 错误日志；支持行数、关键字过滤与自动刷新 |
-| Agent 对话 | 面板左侧内置 DSH Agent：使用当前 profile 默认的模型、技能、工具与权限体系；会话绑定服务器，切换服务器即切换会话 |
+| Connections | Add, edit and remove servers; name, host, port, user, password or private key, note; "Test connection" reports hostname, OS, login user and handshake time before saving |
+| Overview | CPU usage split into user/system/iowait, memory and swap, disk mounts, network throughput, load, uptime, top CPU processes; a CPU trend chart with per-sample timestamps on hover |
+| Kubernetes | Reads kubeconfig automatically; nodes (state, roles, version, internal IP, pod count, CPU/memory usage) and namespaces (pod state counts); click a namespace for its pod list with detail and logs |
+| Docker | Engine version, host OS, storage driver; running/paused/stopped container counts and image count; container list with image, state, CPU, memory, network I/O, ports and PIDs, searchable, with inline container logs; disk usage on demand |
+| Services | All systemd units with running/failed/inactive totals; search by name or description; detail view with main process, memory, tasks, start time, unit file and recent logs |
+| QPS | Detects an Nginx access log or Kubernetes API server metrics, or uses a per-connection read-only command that prints a counter; samples every 5 seconds while the tab is open and draws a line chart |
+| Error logs | System error-priority journal, one systemd service, or the Nginx error log; line count, keyword filter and auto refresh |
+| Agent chat | A real DSH Agent in the panel's left column: current profile's model, skills, tools and permission system; the session is bound to the server, so switching servers switches sessions |
 
-## 界面
+## Screens
 
-> 下列图片是按插件实际结构、间距和配色渲染的界面示意（`docs/screenshots/make_shots.py`），数据取自真实主机，但不是运行时截图。
+> The images below are rendered from the plugin's actual structure, spacing and colour tokens (`docs/screenshots/make_shots.py`). Data comes from a real host; they are illustrations, not runtime screenshots.
 
-### 概览
+### Overview
 
-一次巡检拿到主机全貌：四张指标卡（CPU、内存、磁盘、网络）给出概览值，CPU 趋势图保留最近 180 个采样点，下方并列「高 CPU 进程」与「磁盘挂载点」——前者回答「谁在吃 CPU」，后者回答「哪块盘要满了」。
+One glance answers two questions: who is burning CPU, and which disk is filling up.
 
-![概览](docs/screenshots/overview.png)
+![Overview](docs/screenshots/overview.png)
 
-- 指标每 5 秒采样，顶部时间戳标明采集时刻
-- 进程表按 CPU 降序，磁盘按用量排序，超过 75% 的挂载点进度条转为警示色
-- 内核、负载、运行时间等系统信息与进程表同屏，不用来回切
+- Four metric cards (CPU, memory, disk, network) with the current value, a bar and a short breakdown
+- CPU trend keeps the last 180 samples; the header shows when they were collected
+- Processes are sorted by CPU, mounts by usage; mounts above 75% turn amber
+- Kernel, load and uptime sit on the same screen as the process table
 
 ### Kubernetes
 
-自动读取主机上的 kubeconfig，把集群压成两张表：节点表和命名空间表。
+kubeconfig is read from the host, and the cluster is folded into two tables.
 
 ![Kubernetes](docs/screenshots/kubernetes.png)
 
-- 节点行显示状态、角色、版本、内网 IP、Pod 数，以及来自 metrics-server 的 CPU/内存占比条
-- 命名空间行按 Pod / 运行中 / 等待中 / 失败计数，点进去是该命名空间的 Pod 列表
-- 没有 metrics-server 时用量显示 `—`，其余信息照常展示
+- Node rows show state, roles, version, internal IP, pod count and CPU/memory bars from metrics-server
+- Namespace rows count pods, running, pending and failed; click through to the pod list
+- Without metrics-server the usage columns show `—` and everything else still works
 
 ### Docker
 
-引擎信息、四条统计、可搜索的容器表。
+Engine info, four counters, and a searchable container table.
 
 ![Docker](docs/screenshots/docker.png)
 
-- 容器行含镜像、状态、CPU、内存、网络收发、端口映射，点行或「查看日志」拉取 `docker logs --tail`
-- 列表与用量分两次请求：清单约 1.6 秒返回，CPU/内存随后补齐（实测 92 个容器）
-- `docker system df` 磁盘占用要点「查询磁盘占用」才执行，不会拖慢每次刷新
-- 已停止容器没有 stats，CPU/内存列显示 `—`
+- Container rows carry image, state, CPU, memory, network I/O and port mappings; clicking a row or "View logs" fetches `docker logs --tail`
+- Inventory and usage are two requests: the list arrives in ~1.6s, CPU/memory follow (measured with 92 containers)
+- `docker system df` runs only when you press "Check disk usage", so refreshes stay fast
+- Stopped containers have no stats, so their CPU/memory cells show `—`
 
-### 服务与日志
+### Services and logs
 
-systemd 单元总览，加上按行数、来源、关键字过滤的日志视图。
+A systemd overview plus a log view filtered by line count, source and keyword.
 
-![服务](docs/screenshots/services.png)
+![Services](docs/screenshots/services.png)
 
-- 单元状态用「运行中 / 已停止 / 未启动 / 失败」区分，失败单元在汇总里单独计数
-- 服务详情包含主进程、内存、任务数、启动时间、单元文件路径
-- 错误日志支持系统级、单个服务、Nginx 三种来源
+- Units are grouped as running / stopped / not started / failed, with failed units counted separately
+- Service detail includes main process, memory, tasks, start time and unit file path
+- Logs cover the system journal, a single service, and the Nginx error log
 
-### Agent 对话
+### Agent chat
 
-面板左侧是真正的 DSH Agent，不是聊天小部件：它和普通会话共用模型、技能、工具和权限体系，只是把工作目录固定在插件自己的 workspace 里。
+The left column is a real DSH Agent, not a chat widget: it shares the model, skills, tools and permissions of a normal session, with its working directory pinned to the plugin's own workspace.
 
-![Agent 对话](docs/screenshots/agent.png)
+![Agent chat](docs/screenshots/agent.png)
 
-- 会话绑定服务器：切换服务器就切换会话，每个服务器的上下文互不污染
-- Agent 可以直接调用 `server_console` 工具去查这台主机，不用你贴命令输出
-- 需要你拍板时，询问卡片出现在输入框上方，选完即可继续
-- 对话内容会出现在 DSH 侧边栏，归在「服务器控制台」这一组下
+- Sessions are bound to servers: switching servers switches sessions, so contexts never mix
+- The agent can call the `server_console` tool itself instead of asking you to paste command output
+- When it needs a decision, a question card appears above the composer
+- Conversations show up in the DSH sidebar, grouped under this plugin's workspace
 
-## 安装
+## Install
 
-### 从源码目录安装（开发用）
+### From a source directory (development)
 
 ```sh
 git clone https://github.com/lewisyoung0914/dsh-server-console.git
@@ -85,108 +88,108 @@ cd dsh-server-console
 npm ci
 ```
 
-然后在 DSH 里：**插件 → 添加插件 → 选择该目录**。安装后侧边栏出现「服务器」图标。
+Then in DSH: **Plugins → Add plugin → select that directory**. A "Servers" icon appears in the sidebar.
 
-> 插件以链接方式安装，运行时从源码目录解析依赖，所以先执行 `npm ci` 装好 `ssh2`。
+> The plugin is installed as a link and resolves dependencies from the source directory at runtime, so run `npm ci` first to install `ssh2`.
 
-### 从插件市场安装
+### From the plugin marketplace
 
-在 DSH 的 **插件 → 插件市场 → 发现** 里搜索 `server-console`，或直接安装包名 `dsh-server-console`。
+Search for `server-console` under **Plugins → Plugin marketplace → Discover**, or install the package `dsh-server-console`.
 
-## 使用
+## Usage
 
-1. 点侧边栏「服务器」进入面板，点「添加服务器」填写主机、端口、用户名和密码或私钥。
-2. 可先点「测试连接」确认凭据，再保存。
-3. 在左侧选择服务器，用「概览 / Kubernetes / Docker / 服务 / QPS / 错误日志」标签查看数据。
-4. 左侧 Agent 栏会自动为该服务器准备会话，输入问题即可。
-5. Agent 栏与服务器列表之间、服务器列表与详情之间有可拖拽分隔条，宽度写入 localStorage；服务器列表可收起。
+1. Open "Servers" in the sidebar and press "Add server"; fill in host, port, user and a password or private key.
+2. Optionally press "Test connection" before saving.
+3. Pick a server on the left, then use the Overview / Kubernetes / Docker / Services / QPS / Error logs tabs.
+4. The Agent column prepares a session for that server automatically — just type.
+5. The splitters between the agent column, the server list and the detail area are draggable and persist to localStorage; the server list can be collapsed.
 
-## Agent 工具
+## Agent tool
 
-Host 侧注册了一个只读工具 `server_console`，Agent 可以在对话里直接调用：
+The host registers one read-only tool, `server_console`, which the agent can call directly:
 
-| action | 说明 | 关键参数 |
+| action | Description | Key parameters |
 |---|---|---|
-| `list` | 列出已保存的服务器 | — |
-| `overview` | 主机健康快照（CPU、内存、磁盘、网络、载荷、进程） | `server` |
-| `services` | systemd 单元状态汇总 | `server` |
-| `service` | 单个 unit 的详情与最近日志 | `server`、`unit` |
-| `qps` | 采样请求速率 | `server` |
-| `kubernetes` | 节点、命名空间、Pod 摘要 | `server` |
-| `kubernetes-pod-logs` | 指定 Pod 的最近日志 | `server`、`namespace`、`pod`、`lines` |
-| `docker` | 容器清单与资源占用 | `server` |
-| `docker-logs` | 指定容器最近日志 | `server`、`container`、`lines` |
-| `logs` | 系统/服务/Nginx 错误日志 | `server`、`source`、`unit`、`lines` |
+| `list` | List saved servers | — |
+| `overview` | Host health snapshot (CPU, memory, disk, network, load, processes) | `server` |
+| `services` | systemd unit state summary | `server` |
+| `service` | One unit with recent logs | `server`, `unit` |
+| `qps` | Sample the request rate | `server` |
+| `kubernetes` | Nodes, namespaces and pods | `server` |
+| `kubernetes-pod-logs` | Recent logs of one pod | `server`, `namespace`, `pod`, `lines` |
+| `docker` | Container inventory and resource usage | `server` |
+| `docker-logs` | Recent logs of one container | `server`, `container`, `lines` |
+| `logs` | System / service / Nginx error logs | `server`, `source`, `unit`, `lines` |
 
-## HTTP 接口
+## HTTP routes
 
-Host 侧通过 DSH 的 `connection.fetch` 注册，前缀 `/api/server-console`，全部只读：
+The host registers them through DSH's `connection.fetch` under `/api/server-console`; all are read-only:
 
-| 方法 | 路径 | 说明 |
+| Method | Path | Description |
 |---|---|---|
-| GET | `/state` | 连接列表与插件工作区路径 |
-| POST | `/save` | 新增或更新连接（需 `x-dsh-server-console: 1` 请求标记） |
-| POST | `/delete` | 删除连接 |
-| POST | `/test` | 测试 SSH 凭据 |
-| GET | `/overview` `/services` `/service` `/qps` | 主机与服务巡检 |
-| GET | `/kubernetes` `/kube-pod-logs` | Kubernetes 读取 |
-| GET | `/docker` `/docker-usage` `/docker-disk` `/docker-logs` | Docker 读取 |
-| GET | `/logs` | 日志读取 |
+| GET | `/state` | Connection list and the plugin workspace path |
+| POST | `/save` | Create or update a connection (requires the `x-dsh-server-console: 1` header) |
+| POST | `/delete` | Remove a connection |
+| POST | `/test` | Test SSH credentials |
+| GET | `/overview` `/services` `/service` `/qps` | Host and service inspection |
+| GET | `/kubernetes` `/kube-pod-logs` | Kubernetes reads |
+| GET | `/docker` `/docker-usage` `/docker-disk` `/docker-logs` | Docker reads |
+| GET | `/logs` | Log reads |
 
-## 数据与安全
+## Data and security
 
-- 密码、私钥、私钥口令使用 AES-256-GCM 加密存放在 `$DSH_HOME/storages/server-console/secrets.json`，密钥文件为同目录的 `secret.key`。
-- 连接元数据在同目录的 `connections.json`，不含明文密钥。
-- 加密密钥与数据位于同一用户目录，安全性依赖操作系统账户权限，请确保 DSH 主目录只对你的账户可读。
-- 面板只调用固定的只读命令：`/proc`、`df`、`ps`、`systemctl show/list-units`、`journalctl`、`tail`、`wc`、`kubectl get`/`logs`、`docker info/version/ps/stats/system df/logs`。唯一的可变命令是你自己配置的 QPS 命令。
-- Kubernetes 与 Docker 只提供查看，没有删除、重启、扩缩容或 exec。
-- Host 侧接口只接受带请求标记、且已通过 DSH 连接认证的调用；跨站请求无法携带该标记。
-- Agent 对话是真实的 DSH 会话，运行在插件自己的 workspace（`$DSH_HOME/storages/server-console/workspace`）中，DSH 侧边栏会把它们归到一组。
+- Passwords, private keys and passphrases are encrypted with AES-256-GCM in `$DSH_HOME/storages/server-console/secrets.json`; the key is `secret.key` in the same directory.
+- Connection metadata lives in `connections.json` in the same directory, without plaintext secrets.
+- The key sits next to the data, so security rests on the operating system's file permissions — keep the DSH home directory readable only by your account.
+- The panel only runs a fixed set of read-only commands: `/proc`, `df`, `ps`, `systemctl show/list-units`, `journalctl`, `tail`, `wc`, `kubectl get`/`logs`, `docker info/version/ps/stats/system df/logs`. The only mutating command is a QPS command you configure yourself.
+- Kubernetes and Docker are view-only: no delete, restart, scale or exec.
+- Host routes accept only same-origin calls that carry the request marker and pass DSH's connection authorization; cross-site requests cannot set that header.
+- Agent conversations are real DSH sessions running in the plugin's own workspace (`$DSH_HOME/storages/server-console/workspace`), grouped together in the DSH sidebar.
 
-## 目录结构
+## Layout
 
 ```
-index.js            Host 入口：服务、HTTP bridge、Agent 工具
+index.js            Host entry: service, HTTP bridge, agent tool
 lib/
-  service.js        ServerConsole：连接解析、凭据、各采集入口
-  store.js          连接与密钥存储（AES-256-GCM）
-  ssh.js            ssh2 连接池、命令执行、错误归类
-  collect.js        主机 / systemd / Kubernetes / Docker / QPS / 日志采集与解析
-  routes.js         /api/server-console/* 路由
-  tool.js           server_console 工具定义
-client.js           Client 侧面板（React，单文件 bundle，含样式与中英文文案）
-locale/             市场展示用的中英文标题与描述
-docs/DETAIL.md      详细设计与使用说明
-docs/screenshots/   README 用的界面渲染图与生成脚本
-icon.svg            插件图标
-cordis.patch.yml    本地安装使用的 Cordis patch
+  service.js        ServerConsole: connection resolution, credentials, collectors
+  store.js          Connection and secret storage (AES-256-GCM)
+  ssh.js            ssh2 connection pool, command execution, error mapping
+  collect.js        Host / systemd / Kubernetes / Docker / QPS / log collection
+  routes.js         /api/server-console/* routes
+  tool.js           server_console tool definition
+client.js           Client panel (React, single-file bundle with styles and i18n)
+locale/             Marketplace title and description, zh and en
+docs/DETAIL.md      Detailed design and usage notes
+docs/screenshots/   README illustrations and their generator
+icon.svg            Plugin icon
+cordis.patch.yml    Cordis patch used by local installs
 ```
 
-## 开发
+## Development
 
 ```sh
 npm ci
 node --check client.js
-python docs/screenshots/make_shots.py   # 重新生成 README 图片
+python docs/screenshots/make_shots.py   # regenerate the README images
 ```
 
-- Host 侧改动（`lib/`、`index.js`）后，在 DSH 里停用再启用插件即可生效。
-- Client 侧改动（`client.js`）刷新页面加载新 bundle；开发时若同时运行 `pnpm run dev:web`，client 插件支持热更新。
-- 版本号在 `package.json`；本地开发包名是 `@local/server-console`，市场发布包名是 `dsh-server-console`。
+- Host changes (`lib/`, `index.js`): disable and re-enable the plugin in DSH.
+- Client changes (`client.js`): refresh the page to load the new bundle; with `pnpm run dev:web` running, client plugins hot-reload.
+- The version lives in `package.json`; the local development name is `@local/server-console`, the marketplace package is `dsh-server-console`.
 
-## 已知限制
+## Known limitations
 
-- 仅支持 SSH 密码或私钥认证，暂不支持跳板机、SSH Agent 和双因素交互登录。
-- 不校验主机指纹（known_hosts），首次连接前请确认地址可信。
-- Kubernetes 页需要主机上有 `kubectl` 和可读的 kubeconfig；没有 metrics-server 时节点用量显示 `—`。
-- Docker 页需要主机上有 `docker`，且 SSH 用户能访问 `/var/run/docker.sock`；`docker stats` 只覆盖运行中的容器。
-- QPS 依赖单调递增的计数，日志轮转或计数重置时该次采样会显示为 0。
-- 主机指标为采样值，CPU 与网络来自约 400ms 的两次 `/proc` 读取。
+- SSH password or private key only; no jump host, SSH agent or interactive 2FA.
+- Host fingerprints are not verified (no known_hosts check) — make sure the address is genuine before the first connection.
+- The Kubernetes tab needs `kubectl` and a readable kubeconfig on the host; without metrics-server, node usage shows `—`.
+- The Docker tab needs `docker` on the host and a user that can open `/var/run/docker.sock`; `docker stats` only covers running containers.
+- QPS assumes a monotonically increasing counter; log rotation or a counter reset shows 0 for that sample.
+- Host metrics are sampled: CPU and network come from two `/proc` reads about 400ms apart.
 
-## 更新记录
+## Changelog
 
-- **1.2.0** — 新增 Docker 面板（容器清单、渐进式用量加载、按需磁盘占用、容器日志）；`server_console` 增加 `docker` / `docker-logs`；会话归入独立 workspace；修复面板滚动条可见性；Agent 面板支持 `ask_user_question` 询问卡片。
-- **1.1.0** — Kubernetes 面板、QPS、错误日志、Agent 对话与权限选择器。
+- **1.2.0** — Docker panel (container inventory, progressive usage loading, on-demand disk usage, container logs); `server_console` gains `docker` / `docker-logs`; sessions moved into a dedicated workspace; scrollbar visibility fixed; the agent column renders `ask_user_question` cards.
+- **1.1.0** — Kubernetes panel, QPS, error logs, agent chat and permission picker.
 
 ## License
 
