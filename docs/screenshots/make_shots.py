@@ -28,6 +28,8 @@ WARN_BG = "#FBF1E2"
 IDLE_BG = "#F0F1F3"
 IDLE_FG = "#5B6470"
 ERROR = "#C62828"
+DARK_TEXT = "#D7DBE3"
+DARK_MUTED = "#8C97A8"
 
 FONTS = {
     ("sans", False): "C:/Windows/Fonts/msyh.ttc",
@@ -50,9 +52,10 @@ def has_cjk(text):
 
 
 class Canvas:
-    def __init__(self, height):
-        self.size = (W, height)
-        self.img = Image.new("RGB", (W * S, height * S), BG)
+    def __init__(self, height, width=None):
+        self.w = width or W
+        self.size = (self.w, height)
+        self.img = Image.new("RGB", (self.w * S, height * S), BG)
         self.d = ImageDraw.Draw(self.img)
 
     def rect(self, box, fill=None, outline=None, width=1, radius=0):
@@ -563,6 +566,142 @@ def render_services(path):
     save(c, path)
 
 
+def render_files_edit(path):
+    h = 720
+    c = Canvas(h, width=1000)
+    term_h = 186
+    list_w = 292
+
+    c.rect([0, 0, list_w, h], fill=BG)
+
+    bx = 10
+    for icon in (icon_up, icon_home, icon_refresh):
+        c.rect([bx, 10, bx + 26, 34], fill="#FFFFFF", outline=BORDER, radius=8)
+        icon(c, bx + 6, 15)
+        bx += 30
+    c.rect([list_w - 32, 10, list_w - 8, 34], fill="#111827", radius=8)
+    icon_up(c, list_w - 27, 15, "#FFFFFF")
+
+    cx = 12
+    for index, label in enumerate(("/", "home", "guozhi")):
+        if index > 0:
+            c.text((cx + 1, 47), "/", 10.5, FAINT)
+            cx += 8
+        wl = c.width(label, 10.5, bold=index == 2) + 8
+        c.text((cx + 4, 47), label, 10.5, TEXT if index == 2 else MUTED, bold=index == 2)
+        cx += wl
+
+    c.rect([10, 66, list_w - 10, 90], fill="#FFFFFF", outline=BORDER, radius=8)
+    c.text((20, 78), "搜索当前目录", 10, FAINT, anchor="lm")
+
+    rows = [
+        ("dir", "deploy-staging", "—", False),
+        ("dir", "logs", "—", False),
+        ("dir", ".ssh", "—", False),
+        ("file", "measure_one.py", "777", True),
+        ("file", "start_kyc_server_all.sh", "1.1 KB", False),
+        ("file", "delcheck.py", "18.3 KB", False),
+        ("file", "metrics-images.tar", "153 MB", False),
+        ("file", "metric-2026-11-28.tar", "109 KB", False),
+        ("file", "files_backup.sql", "73.2 KB", False),
+    ]
+    top = 100
+    bottom = h - term_h - 10
+    c.rect([10, top, list_w - 10, bottom], fill=CARD_BG, outline=BORDER, radius=10)
+    ry = top + 6
+    for kind, name, size, active in rows:
+        if ry + 30 > bottom:
+            break
+        if active:
+            c.rect([12, ry, list_w - 12, ry + 30], fill="#EEF3FF", radius=6)
+        if kind == "dir":
+            c.line([(20, ry + 18), (20, ry + 12), (24, ry + 12), (25.5, ry + 14), (29, ry + 14)], BORDER, 1.3)
+        else:
+            c.rect([21, ry + 12, 28, ry + 20], outline=MUTED, radius=1.5, width=1.1)
+        c.text((34, ry + 16), name, 10.5, BRAND if active else TEXT, anchor="lm")
+        c.text((list_w - 74, ry + 16), size, 9.5, FAINT, mono=True, anchor="ra")
+        icon_edit(c, list_w - 46, ry + 10)
+        icon_trash(c, list_w - 32, ry + 10)
+        ry += 30
+        c.line([(14, ry), (list_w - 14, ry)], "#F4F5F7")
+
+    c.line([(list_w, 0), (list_w, h - term_h)], BORDER)
+
+    # tab strip
+    c.rect([list_w + 1, 0, 1000, 34], fill="#F2F4F7")
+    c.line([(list_w, 34), (1000, 34)], BORDER)
+    tabs = [("measure_one.py", True, True), ("start_kyc_server_all.sh", False, False)]
+    tx = list_w + 6
+    for name, active, dirty in tabs:
+        tw = min(210, c.width(name, 10.5, bold=active) + 44)
+        box = [tx, 6, tx + tw, 34]
+        c.rect(box, fill="#FFFFFF" if active else "#E9ECF1", outline=BORDER if active else None, radius=7)
+        c.text((tx + 9, 20), name, 10.5, TEXT if active else MUTED, bold=active, anchor="lm")
+        if dirty:
+            c.rect([tx + tw - 26, 17, tx + tw - 20, 23], fill=BRAND, radius=3)
+        c.line([(tx + tw - 14, 17), (tx + tw - 8, 23)], MUTED, 1.1)
+        c.line([(tx + tw - 8, 17), (tx + tw - 14, 23)], MUTED, 1.1)
+        tx += tw + 4
+
+    # editor body
+    code = [
+        ("import logging, time", DARK_TEXT),
+        ("logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)", DARK_TEXT),
+        ("", DARK_TEXT),
+        ("from sqlalchemy.orm import sessionmaker", DARK_TEXT),
+        ("from openrag.database import SessionLocal, get_engine", DARK_TEXT),
+        ("from openrag.models.import_file, workspace", DARK_TEXT),
+        ("from openrag.services.file_deletion import delete_file_with_storage", DARK_TEXT),
+        ("", DARK_TEXT),
+        ("engine = get_engine()", DARK_TEXT),
+        ("SessionLocal.configure(bind=engine)     # shares the app binding", DARK_MUTED),
+        ("Session = sessionmaker(autocommit=False, autoflush=False, bind=engine)", DARK_TEXT),
+        ("db = Session()", DARK_TEXT),
+        ("try:", DARK_TEXT),
+        ("    row = db.get(file, int(__import__(\"sys\").argv[1]))", DARK_TEXT),
+        ("    ws = db.get(Workspace, row.workspace_id)", DARK_TEXT),
+        ("    started = time.monotonic()", DARK_TEXT),
+        ("    delete_file_with_storage(db, row, ws)", DARK_TEXT),
+        ("    print(\"wall_seconds\", round(time.monotonic() - started, 3))", DARK_TEXT),
+        ("finally:", DARK_TEXT),
+        ("    db.close()", DARK_TEXT),
+    ]
+    ey = 46
+    for index, (text, color) in enumerate(code):
+        c.text((list_w + 14, ey), f"{index + 1}", 9, "#B9C0CB", mono=True, anchor="ra")
+        c.text((list_w + 26, ey), text, 9.5, color, mono=True, anchor="la")
+        ey += 15
+
+    # footer
+    c.line([(list_w, h - term_h - 30), (1000, h - term_h - 30)], BORDER)
+    c.text((list_w + 10, h - term_h - 15), "measure_one.py · 777 B · 0664 · 2026-10-29 16:34", 9, FAINT, anchor="lm")
+    c.rect([1000 - 78, h - term_h - 25, 1000 - 10, h - term_h - 6], fill="#111827", radius=6)
+    c.text((1000 - 44, h - term_h - 15), "保存", 9.5, "#FFFFFF", anchor="mm")
+
+    # terminal
+    c.rect([0, h - term_h, 1000, h], fill="#0F1115")
+    c.rect([9, h - term_h + 9, 15, h - term_h + 15], fill="#3ECF8E", radius=4)
+    c.text((21, h - term_h + 12), "终端 · guozhi@192.168.100.33", 10, "#93A0B4", anchor="lm")
+    c.line([(952, h - term_h + 9), (958, h - term_h + 15)], "#93A0B4", 1.1)
+    c.line([(958, h - term_h + 9), (952, h - term_h + 15)], "#93A0B4", 1.1)
+    c.line([(978, h - term_h + 9), (984, h - term_h + 15)], "#93A0B4", 1.1)
+    c.line([(984, h - term_h + 9), (978, h - term_h + 15)], "#93A0B4", 1.1)
+    lines = [
+        ("guozhi@prod-33:~$ python3 measure_one.py 42", "#D7DBE3"),
+        ("wall_seconds 0.418", "#9AA4B2"),
+        ("guozhi@prod-33:~$ ls -al deploy-staging | head -3", "#D7DBE3"),
+        ("drwxrwxr-x  6 guozhi guozhi 4096 Nov 28 09:14 .", "#9AA4B2"),
+        ("-rwxr-xr-x  1 guozhi guozhi 1128 Oct 30 08:52 start.sh", "#9AA4B2"),
+        ("guozhi@prod-33:~$ ", "#D7DBE3"),
+    ]
+    ly = h - term_h + 34
+    for text, color in lines:
+        c.text((10, ly), text, 9.5, color, mono=True)
+        ly += 15
+
+    save(c, path)
+
+
 def render_agent(path):
     c = Canvas(800)
     body = chrome(c, "Docker")
@@ -623,6 +762,7 @@ if __name__ == "__main__":
         ("kubernetes", render_kubernetes),
         ("services", render_services),
         ("agent", render_agent),
+        ("files-edit", render_files_edit),
     ]:
         target = os.path.join(here, f"{name}.png")
         fn(target)

@@ -16,7 +16,7 @@ A server inspection panel for [DeepSeek Harness](https://github.com/deepseek-ai/
 | Overview | CPU usage split into user/system/iowait, memory and swap, disk mounts, network throughput, load, uptime, top CPU processes; a CPU trend chart with per-sample timestamps on hover |
 | Kubernetes | Reads kubeconfig automatically; nodes (state, roles, version, internal IP, pod count, CPU/memory usage) and namespaces (pod state counts); click a namespace for its pod list with detail and logs |
 | Docker | Engine version, host OS, storage driver; running/paused/stopped container counts and image count; container list with image, state, CPU, memory, network I/O, ports and PIDs, searchable, with inline container logs; disk usage on demand |
-| Files | Third column: browse remote directories with a breadcrumb and name filter; view and edit text files (Ctrl+S, stale-file detection), download, upload (multiple files and drag-and-drop), create folders, rename, delete (folders need recursive confirmation). Transport is plain SFTP, so nothing has to be installed on the host |
+| Files | Upper part of the third column: browse remote directories with a breadcrumb and name filter; opening a file narrows the folder pane to the left and shows a tabbed editor or image preview on the right, several files at a time. Text files edit and save (with stale-file detection), plus download, upload (multiple files and drag-and-drop), create folders, rename, delete (folders need recursive confirmation). Transport is plain SFTP, so nothing has to be installed on the host |
 | Terminal | Lower half of the third column: an interactive shell on that server, with Ctrl+C, Tab, arrow keys, paste and window-size sync; drag the divider to trade space with the file list |
 | Services | All systemd units with running/failed/inactive totals; search by name or description; detail view with main process, memory, tasks, start time, unit file and recent logs |
 | QPS | Detects an Nginx access log or Kubernetes API server metrics, or uses a per-connection read-only command that prints a counter; samples every 5 seconds while the tab is open and draws a line chart |
@@ -67,8 +67,14 @@ The third column stays on screen next to the data panels; the file browser and t
 
 ![Files and terminal](docs/screenshots/files.png)
 
-- Breadcrumb navigation, parent directory, home directory; no page reload when you move around
-- Text files open in an editor and save with `Ctrl/⌘+S`; if the file changed on the server after you opened it, you choose between overwriting and reloading instead of silently clobbering it
+Opening a file no longer pops a dialog: the folder pane narrows to the left and the right side becomes a tabbed editor, and closing the last tab gives the folder pane its width back.
+
+![Editor](docs/screenshots/files-edit.png)
+
+- Tabs inside the panel: several files open at once, each tab showing its name, an unsaved dot and a close button; switching is a click, closing a dirty file asks first
+- Text edits happen in the tab and save with `Ctrl/⌘+S`; if the file changed on the server meanwhile you choose overwrite or reload instead of silently clobbering it
+- Images (png/jpg/gif/webp/bmp/ico/avif/svg) preview inline on a checkerboard background
+- The divider between the folder pane and the editor is draggable, and the width is remembered
 - Uploads accept multiple files and drag-and-drop; same-name files ask before overwriting. Downloads go through your browser's normal download path
 - New folder, rename and delete (folders require the recursive checkbox) all confirm first
 - The terminal is a real SSH shell running as your account: `Ctrl+C`, `Tab`, arrow keys and paste work, and the remote window size follows the splitter
@@ -223,7 +229,7 @@ python docs/screenshots/make_shots.py   # regenerate the README images
 
 ## Changelog
 
-- **1.4.0** — Four-column layout (agent / servers / files and terminal / data panels); interactive SSH terminal with open, input, resize and close routes; the file browser moved from a tab into the third column, split with the terminal.
+- **1.4.0** — Four-column layout (agent / servers / files and terminal / data panels); interactive SSH terminal with open, input, resize and close routes; the file browser moved from a tab into the third column as a folder pane plus a tabbed editor and image preview, split with the terminal.
 - **1.3.0** — File manager tab: directory browsing, text editing with stale-file detection, download, upload (multi-select and drag-and-drop), create folder, rename, delete; `server_console` gains `files` / `file-read`; eight new file routes.
 - **1.2.0** — Docker panel (container inventory, progressive usage loading, on-demand disk usage, container logs); `server_console` gains `docker` / `docker-logs`; sessions moved into a dedicated workspace; scrollbar visibility fixed; the agent column renders `ask_user_question` cards.
 - **1.1.0** — Kubernetes panel, QPS, error logs, agent chat and permission picker.
