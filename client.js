@@ -1131,7 +1131,7 @@ window.__ModuleLoader__.load({
       .sc-hsplit{height:8px;flex:0 0 8px;cursor:row-resize;position:relative;background:transparent}
       .sc-hsplit::after{content:'';position:absolute;left:0;right:0;top:3px;height:1px;background:var(--dsw-alias-border-l1)}
       .sc-hsplit:hover::after,.sc-hsplit:focus-visible::after{background:var(--dsw-alias-brand-primary);height:2px}
-      .sc-term{display:flex;flex-direction:column;min-height:0;background:#0f1115;color:#d7dbe3;border-top:1px solid var(--dsw-alias-border-l1)}
+      .sc-term{display:flex;flex-direction:column;min-height:0;min-width:0;flex:1 1 auto;width:100%;background:#0f1115;color:#d7dbe3;border-top:1px solid var(--dsw-alias-border-l1)}
       .sc-term-head{display:flex;align-items:center;gap:6px;padding:5px 8px;font-size:10.5px;color:#93a0b4;border-bottom:1px solid #232833;flex:none}
       .sc-term-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .sc-term-dot{width:7px;height:7px;border-radius:50%;background:#3ecf8e;flex:none}
@@ -2475,6 +2475,63 @@ window.__ModuleLoader__.load({
         .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
     }
 
+    /**
+     * Renders raw PTY output: keeps \n, applies \r as "back to column 0" and \b as
+     * "step back one", so readline's erase echo and progress bars look right.
+     */
+    function renderTerminal(raw) {
+      const text = stripOutputEscapes(raw)
+      if (text.length > 240_000) return fallbackTerminal(text.slice(-240_000))
+      const lines = [[]]
+      let col = 0
+      const current = () => lines[lines.length - 1]
+      const put = (ch) => {
+        const line = current()
+        while (line.length < col) line.push(' ')
+        line[col] = ch
+        col += 1
+      }
+      for (const ch of text) {
+        if (ch === '\n') {
+          lines.push([])
+          col = 0
+          continue
+        }
+        if (ch === '\r') {
+          col = 0
+          continue
+        }
+        if (ch === '\b') {
+          col = Math.max(0, col - 1)
+          continue
+        }
+        if (ch === '\t') {
+          const next = (Math.floor(col / 8) + 1) * 8
+          while (col < next) put(' ')
+          continue
+        }
+        const code = ch.codePointAt(0)
+        if (code < 32 || code === 127) continue
+        put(ch)
+      }
+      return lines.map((line) => line.join('').replace(/\s+$/, '')).join('\n')
+    }
+
+    function stripOutputEscapes(raw) {
+      return String(raw ?? '')
+        .replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g, '')
+        .replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, '')
+        .replace(/\u001b[@-_]/g, '')
+    }
+
+    function fallbackTerminal(text) {
+      return text
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .replace(/\u0008/g, '')
+        .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
+    }
+
     function TerminalPanel({ t, server }) {
       const [session, setSession] = useState(null)
       const [busy, setBusy] = useState(false)
@@ -2559,6 +2616,8 @@ window.__ModuleLoader__.load({
         if (node) node.scrollTop = node.scrollHeight
       }, [output])
 
+      const rendered = useMemo(() => renderTerminal(output), [output])
+
       const send = useCallback((data) => {
         const id = sessionRef.current
         if (!id || !data) return
@@ -2626,7 +2685,7 @@ window.__ModuleLoader__.load({
           'aria-label': t('terminal.title'),
           onKeyDown,
           onPaste,
-        }, stripAnsi(output) || (busy ? t('terminal.connecting') : '')),
+        }, rendered || (busy ? t('terminal.connecting') : '')),
         error ? h('div', { className: 'sc-term-error' }, error) : null,
         h('div', { className: 'sc-term-hint' }, t('terminal.hint')),
       )
@@ -5230,7 +5289,12 @@ window.__ModuleLoader__.load({
               onKeyDown: (event) => nudgeResize(event, 'rail'),
             }),
         selected
-          ? h('div', { className: 'sc-files-col', style: { width: `${filesWidth}px`, flexBasis: `${filesWidth}px` } },
+          ? h('div', {
+              className: 'sc-files-col',
+              style: mainCollapsed
+                ? { flex: '1 1 auto', minWidth: 0 }
+                : { width: `${filesWidth}px`, flexBasis: `${filesWidth}px` },
+            },
               h('div', { className: 'sc-files-pane' },
                 h(TabBoundary, {
                   fallback: (error) => h(ErrorBox, { message: `${t('error.tabFailed')}: ${error?.message ?? String(error)}` }),
@@ -5257,7 +5321,7 @@ window.__ModuleLoader__.load({
               ),
             )
           : null,
-        selected
+        selected && !mainCollapsed
           ? h('div', {
               className: 'sc-splitter sc-splitter-files',
               role: 'separator',
