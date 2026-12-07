@@ -16,13 +16,16 @@
 | 概览 | CPU 使用率与用户态/系统态/IO 等待拆分、内存与 Swap、磁盘挂载点、网络收发速率、负载、运行时间、高 CPU 进程；CPU 趋势图悬停显示采样时刻与数值 |
 | Kubernetes | 自动读取 kubeconfig；节点（状态、角色、版本、内网 IP、Pod 数、CPU/内存用量）与命名空间（Pod 状态计数）；点命名空间进入独立 Pods 页，Pod 行提供详情与日志 |
 | Docker | 引擎版本、宿主系统、存储驱动；运行中/暂停/已停止容器数与镜像数；容器列表含镜像、状态、CPU、内存、网络收发、端口、进程数，支持搜索与行内日志；磁盘占用按需查询 |
-| 文件 | 浏览服务器目录、面包屑跳转、按名称过滤；查看与编辑文本文件（Ctrl+S 保存、修改冲突提示）、下载、上传（多选与拖拽）、新建文件夹、重命名、删除（目录需确认递归）。走 SFTP，不需要在服务器上装任何东西 |
+| 文件 | 面板第三列：浏览服务器目录、面包屑跳转、按名称过滤；查看与编辑文本文件（Ctrl+S 保存、修改冲突提示）、下载、上传（多选与拖拽）、新建文件夹、重命名、删除（目录需确认递归）。走 SFTP，不需要在服务器上装任何东西 |
+| 终端 | 面板第三列下半部分：直接在该服务器上打开交互式 shell，支持 Ctrl+C、Tab、方向键、粘贴与窗口尺寸同步；文件列表与终端之间可拖动调整高度 |
 | 服务 | 全部 systemd 服务与运行中/失败/未运行汇总；按名称或描述搜索；详情含主进程、内存、任务数、启动时间、单元文件和最近日志 |
 | QPS | 自动检测 Nginx 访问日志或 Kubernetes API Server 指标，也可为单个连接配置一条返回计数值的只读命令；停留在此页时每 5 秒采样并绘制折线 |
 | 错误日志 | 系统 error 级日志、指定 systemd 服务日志、Nginx 错误日志；支持行数、关键字过滤与自动刷新 |
 | Agent 对话 | 面板左侧内置 DSH Agent：使用当前 profile 默认的模型、技能、工具与权限体系；会话绑定服务器，切换服务器即切换会话 |
 
 ## 界面
+
+面板从左到右分四块：**Agent 对话 · 服务器列表 · 文件与终端 · 数据面板**。第三块上下分栏，上面是文件浏览，下面是 SSH 终端，中间的分隔条可以拖动；四块之间的宽度也都能拖，宽度和终端高度都会记住。
 
 > 下列图片是按插件实际结构、间距和配色渲染的界面示意（`docs/screenshots/make_shots.py`），数据取自真实主机，但不是运行时截图。
 
@@ -57,18 +60,19 @@
 - `docker system df` 磁盘占用要点「查询磁盘占用」才执行，不会拖慢每次刷新
 - 已停止容器没有 stats，CPU/内存列显示 `—`
 
-### 文件
+### 文件与终端
 
-像本地文件管理器一样操作服务器上的文件，底层是 SFTP，不用在服务器上装 agent 或额外的守护进程。
+第三列固定显示，和右侧数据面板同屏；上下的文件浏览器与终端之间可以拖动分隔条调整高度。
 
-![文件](docs/screenshots/files.png)
+![文件与终端](docs/screenshots/files.png)
 
 - 面包屑跳转、上级目录、主目录，进入目录不刷新页面
 - 文本文件直接打开编辑，`Ctrl/⌘+S` 保存；打开后文件被别处改过会提示「覆盖」或「重新加载」，不会悄悄盖掉别人的改动
 - 上传支持多选和拖拽，同名文件先确认再覆盖；下载直接落到浏览器默认下载目录
 - 新建文件夹、重命名、删除（目录需要勾选「递归删除」）都有二次确认
+- 终端是真实的 SSH shell：命令在服务器上以你的账号执行，`Ctrl+C`、`Tab` 补全、方向键、粘贴都可用，窗口尺寸会随分栏变化同步给远端
 - 单文件上传/下载上限 32 MB，面板内预览上限 2 MB；二进制文件只提供下载
-- 权限不足、目录非空、磁盘写满等错误会按原因提示，不是一句「操作失败」
+- 终端输出按纯文本渲染（去掉了 ANSI 转义），`vim`、`top` 这类全屏程序不适合在里面跑
 
 ### 服务与日志
 systemd 单元总览，加上按行数、来源、关键字过滤的日志视图。
@@ -112,7 +116,7 @@ npm ci
 
 1. 点侧边栏「服务器」进入面板，点「添加服务器」填写主机、端口、用户名和密码或私钥。
 2. 可先点「测试连接」确认凭据，再保存。
-3. 在左侧选择服务器，用「概览 / Kubernetes / Docker / 服务 / QPS / 错误日志」标签查看数据。
+3. 在左侧选择服务器，用「概览 / Kubernetes / Docker / 服务 / QPS / 错误日志」标签查看数据；第三列固定显示文件与终端。
 4. 左侧 Agent 栏会自动为该服务器准备会话，输入问题即可。
 5. Agent 栏与服务器列表之间、服务器列表与详情之间有可拖拽分隔条，宽度写入 localStorage；服务器列表可收起。
 
@@ -150,6 +154,8 @@ Host 侧通过 DSH 的 `connection.fetch` 注册，前缀 `/api/server-console`�
 | GET | `/docker` `/docker-usage` `/docker-disk` `/docker-logs` | Docker 读取 |
 | GET | `/files` `/file` `/file-download` | 目录列表、读取文件、下载 |
 | POST | `/file-save` `/file-upload` `/file-mkdir` `/file-rename` `/file-delete` | 写入、上传、新建、重命名、删除 |
+| POST | `/terminal-open` `/terminal-input` `/terminal-resize` `/terminal-close` | 打开、写入、调整尺寸、关闭终端会话 |
+| GET | `/terminal-output` | 拉取终端增量输出 |
 | GET | `/logs` | 日志读取 |
 
 ## 数据与安全
@@ -160,6 +166,8 @@ Host 侧通过 DSH 的 `connection.fetch` 注册，前缀 `/api/server-console`�
 - 面板的巡检功能只调用固定的只读命令：`/proc`、`df`、`ps`、`systemctl show/list-units`、`journalctl`、`tail`、`wc`、`kubectl get`/`logs`、`docker info/version/ps/stats/system df/logs`。唯一的可变命令是你自己配置的 QPS 命令。
 - 文件页通过 SFTP 使用你的 SSH 身份直接读写，能做的和你用这个账号登录后一样：没有 sudo 提权，也没有 `chown`、`chmod` 之类的额外能力，越权会被服务器直接拒绝。
 - 文件页的写入请求都要带请求标记并通过 DSH 连接认证；Agent 侧只暴露 `files`（列目录）和 `file-read`（读文件）两个只读动作，不能通过工具改文件。
+- 终端是完整的交互式 shell，权限与你的 SSH 账号一致，没有 sudo 提权；`terminal-*` 接口同样要求请求标记与 DSH 连接认证，Agent 侧没有暴露任何终端动作。
+- 终端会话保存在 Host 进程内存里，30 分钟无操作自动回收，最多同时保留 6 个。
 - Kubernetes 与 Docker 只提供查看，没有删除、重启、扩缩容或 exec。
 - Host 侧接口只接受带请求标记、且已通过 DSH 连接认证的调用；跨站请求无法携带该标记。
 - Agent 对话是真实的 DSH 会话，运行在插件自己的 workspace（`$DSH_HOME/storages/server-console/workspace`）中，DSH 侧边栏会把它们归到一组。
@@ -174,6 +182,7 @@ lib/
   ssh.js            ssh2 连接池、命令执行、错误归类
   collect.js        主机 / systemd / Kubernetes / Docker / QPS / 日志采集与解析
   files.js          SFTP 文件操作：列表、读写、新建、重命名、删除、上传下载
+  terminal.js       交互式终端会话：PTY 打开、增量输出、输入、尺寸同步、回收
   routes.js         /api/server-console/* 路由
   tool.js           server_console 工具定义
 client.js           Client 侧面板（React，单文件 bundle，含样式与中英文文案）
@@ -207,9 +216,12 @@ python docs/screenshots/make_shots.py   # 重新生成 README 图片
 - 文件页单个文件上传与下载上限 32 MB，面板内预览上限 2 MB；图片、PDF、压缩包等二进制文件只提供下载，不做内联预览。
 - 文件编辑不做自动合并：保存时比对修改时间，变了就提示覆盖或重新加载。
 - 文件操作需要 SSH 用户对该路径有相应权限，只读目录或 root 拥有的文件会提示权限不足。
+- 终端输出按纯文本渲染，ANSI 颜色与光标被去掉；`vim`、`top`、`htop` 这类全屏交互程序显示会乱。
+- 终端以约 250ms 轮询拉取输出，交互延迟比本地终端略高。
 
 ## 更新记录
 
+- **1.4.0** — 布局改为四列（Agent / 服务器 / 文件与终端 / 数据面板）；新增交互式 SSH 终端（打开、输入、尺寸同步、关闭，共 5 个接口）；文件页从标签页移到第三列，与终端上下分栏、可拖动。
 - **1.3.0** — 新增文件管理页：目录浏览、文本编辑（冲突检测）、下载、上传（多选/拖拽）、新建文件夹、重命名、删除；`server_console` 增加 `files` / `file-read`；新增 8 个文件接口。
 - **1.2.0** — 新增 Docker 面板（容器清单、渐进式用量加载、按需磁盘占用、容器日志）；`server_console` 增加 `docker` / `docker-logs`；会话归入独立 workspace；修复面板滚动条可见性；Agent 面板支持 `ask_user_question` 询问卡片。
 - **1.1.0** — Kubernetes 面板、QPS、错误日志、Agent 对话与权限选择器。

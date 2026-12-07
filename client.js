@@ -357,6 +357,14 @@ window.__ModuleLoader__.load({
       'files.skip': '跳过',
       'files.tooBigLocal': '文件超过 32 MB，无法上传',
       'files.workspaceNote': '可读写：这里直接操作服务器上的文件',
+      'terminal.title': '终端',
+      'terminal.hint': '点击终端后直接输入；支持 Ctrl+C / Tab / 方向键 / 粘贴',
+      'terminal.connecting': '正在连接…',
+      'terminal.closed': '连接已结束',
+      'terminal.restart': '重新连接',
+      'terminal.clear': '清屏',
+      'files.resizeWidth': '调整文件列宽度',
+      'files.resizeHeight': '调整终端高度',
       'error.fileNotFound': '文件或目录不存在',
       'error.filePermission': '权限不足，当前 SSH 用户无法完成该操作',
       'error.fileExists': '目标已存在',
@@ -740,6 +748,14 @@ window.__ModuleLoader__.load({
       'files.skip': 'Skip',
       'files.tooBigLocal': 'File is larger than 32 MB and cannot be uploaded',
       'files.workspaceNote': 'Read-write: these are the files on the server',
+      'terminal.title': 'Terminal',
+      'terminal.hint': 'Click the terminal and type; Ctrl+C, Tab, arrows and paste all work',
+      'terminal.connecting': 'Connecting…',
+      'terminal.closed': 'Session ended',
+      'terminal.restart': 'Reconnect',
+      'terminal.clear': 'Clear',
+      'files.resizeWidth': 'Resize the file column',
+      'files.resizeHeight': 'Resize the terminal',
       'error.fileNotFound': 'File or folder not found',
       'error.filePermission': 'Permission denied for the SSH user',
       'error.fileExists': 'Target already exists',
@@ -1098,6 +1114,29 @@ window.__ModuleLoader__.load({
       .sc-drop.is-over{border-color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,transparent)}
       .sc-file-toast{position:fixed;right:24px;bottom:24px;z-index:1100;padding:10px 14px;border-radius:9px;font-size:12px;background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l2);box-shadow:0 8px 24px color-mix(in srgb,var(--dsw-alias-label-primary) 14%,transparent);color:var(--dsw-alias-label-primary);max-width:360px}
       .sc-file-toast.error{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 35%,transparent);color:var(--dsw-alias-state-error-primary)}
+      .sc-files-col{display:flex;flex-direction:column;min-width:0;flex:0 0 auto;border-right:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);min-height:0}
+      .sc-files-pane{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+      .sc-files-compact{display:flex;flex-direction:column;gap:6px;min-height:0;height:100%;padding:8px 10px 0;max-width:none;margin:0}
+      .sc-files-compact .sc-card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;margin-top:0}
+      .sc-files-compact .sc-table-wrap{flex:1 1 auto;min-height:0;max-height:none}
+      .sc-files-compact .sc-table{table-layout:fixed}
+      .sc-files-compact .sc-link{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .sc-files-compact .sc-table td,.sc-files-compact .sc-table th{padding:6px 8px}
+      .sc-hsplit{height:8px;flex:0 0 8px;cursor:row-resize;position:relative;background:transparent}
+      .sc-hsplit::after{content:'';position:absolute;left:0;right:0;top:3px;height:1px;background:var(--dsw-alias-border-l1)}
+      .sc-hsplit:hover::after,.sc-hsplit:focus-visible::after{background:var(--dsw-alias-brand-primary);height:2px}
+      .sc-term{display:flex;flex-direction:column;min-height:0;background:#0f1115;color:#d7dbe3;border-top:1px solid var(--dsw-alias-border-l1)}
+      .sc-term-head{display:flex;align-items:center;gap:6px;padding:5px 8px;font-size:10.5px;color:#93a0b4;border-bottom:1px solid #232833;flex:none}
+      .sc-term-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .sc-term-dot{width:7px;height:7px;border-radius:50%;background:#3ecf8e;flex:none}
+      .sc-term-dot.is-off{background:#8a93a3}
+      .sc-term-btn{border:0;background:transparent;color:#93a0b4;cursor:pointer;padding:2px 4px;border-radius:5px;display:inline-flex}
+      .sc-term-btn:hover{background:#1d2430;color:#d7dbe3}
+      .sc-term-out{flex:1 1 auto;min-height:0;overflow:auto;margin:0;padding:6px 9px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;cursor:text;outline:none;tab-size:4}
+      .sc-term-out:focus{box-shadow:inset 0 0 0 1px #2f6fed}
+      .sc-term-error{flex:none;padding:4px 9px;font-size:11px;color:#ff9a9a;border-top:1px solid #232833}
+      .sc-term-hint{flex:none;padding:4px 9px;font-size:10px;color:#6f7b8d;border-top:1px solid #232833}
+      @media(max-width:1320px){.sc-files-col,.sc-splitter-files{display:none}}
       @media(max-width:1180px){.sc-agent{width:300px;flex-basis:300px}}
       @media(max-width:980px){.sc-grid,.sc-grid-3{grid-template-columns:1fr}.sc-rail{width:220px;flex-basis:220px}.sc-statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
       @media(max-width:900px){.sc-agent,.sc-splitter-agent{display:none}}
@@ -2415,7 +2454,174 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function FilesTab({ t, server, tick }) {
+    function stripAnsi(text) {
+      return String(text ?? '')
+        .replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g, '')
+        .replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, '')
+        .replace(/\u001b[@-_]/g, '')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
+    }
+
+    function TerminalPanel({ t, server }) {
+      const [session, setSession] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState(null)
+      const [output, setOutput] = useState('')
+      const [closed, setClosed] = useState(false)
+      const boxRef = useRef(null)
+      const cursorRef = useRef(0)
+      const sessionRef = useRef(null)
+      const aliveRef = useRef(true)
+
+      const start = useCallback(async () => {
+        setBusy(true)
+        setError(null)
+        setClosed(false)
+        setOutput('')
+        cursorRef.current = 0
+        const previous = sessionRef.current
+        sessionRef.current = null
+        setSession(null)
+        if (previous) {
+          try { await api('terminal-close', { session: previous }) } catch {}
+        }
+        try {
+          const data = await api('terminal-open', { id: server.id, cols: 110, rows: 26 })
+          if (!aliveRef.current) {
+            void api('terminal-close', { session: data.sessionId }).catch(() => {})
+            return
+          }
+          sessionRef.current = data.sessionId
+          setSession({ id: data.sessionId })
+        } catch (caught) {
+          if (aliveRef.current) setError(caught.message)
+        } finally {
+          if (aliveRef.current) setBusy(false)
+        }
+      }, [server.id])
+
+      useEffect(() => {
+        aliveRef.current = true
+        void start()
+        return () => {
+          aliveRef.current = false
+          const id = sessionRef.current
+          sessionRef.current = null
+          if (id) void api('terminal-close', { session: id }).catch(() => {})
+        }
+      }, [start])
+
+      useEffect(() => {
+        if (!session) return undefined
+        let running = true
+        const poll = async () => {
+          try {
+            const data = await api(`terminal-output?session=${encodeURIComponent(session.id)}&cursor=${cursorRef.current}`)
+            if (!running) return
+            if (typeof data.cursor === 'number') cursorRef.current = data.cursor
+            if (data.data) setOutput((current) => (current + data.data).slice(-200_000))
+            if (data.closed) {
+              setClosed(true)
+              running = false
+            }
+          } catch (caught) {
+            if (!running) return
+            running = false
+            setClosed(true)
+            setError(caught.message)
+          }
+        }
+        void poll()
+        const timer = setInterval(() => {
+          if (running) void poll()
+        }, 250)
+        return () => {
+          running = false
+          clearInterval(timer)
+        }
+      }, [session])
+
+      useEffect(() => {
+        const node = boxRef.current
+        if (node) node.scrollTop = node.scrollHeight
+      }, [output])
+
+      const send = useCallback((data) => {
+        const id = sessionRef.current
+        if (!id || !data) return
+        api('terminal-input', { session: id, data }).catch((caught) => setError(caught.message))
+      }, [])
+
+      const onKeyDown = (event) => {
+        if (event.metaKey) return
+        const key = event.key
+        if (event.ctrlKey) {
+          const control = { c: '\u0003', d: '\u0004', l: '\u000c', a: '\u0001', e: '\u0005', u: '\u0015', k: '\u000b', w: '\u0017', z: '\u001a', r: '\u0012' }
+          const mapped = control[String(key).toLowerCase()]
+          if (mapped) {
+            event.preventDefault()
+            send(mapped)
+          }
+          return
+        }
+        const named = {
+          Enter: '\r',
+          Backspace: '\u007f',
+          Tab: '\t',
+          Escape: '\u001b',
+          ArrowUp: '\u001b[A',
+          ArrowDown: '\u001b[B',
+          ArrowRight: '\u001b[C',
+          ArrowLeft: '\u001b[D',
+          Home: '\u001b[H',
+          End: '\u001b[F',
+          Delete: '\u001b[3~',
+          PageUp: '\u001b[5~',
+          PageDown: '\u001b[6~',
+        }
+        if (named[key]) {
+          event.preventDefault()
+          send(named[key])
+          return
+        }
+        if (key.length === 1) {
+          event.preventDefault()
+          send(key)
+        }
+      }
+
+      const onPaste = (event) => {
+        const text = event.clipboardData?.getData('text')
+        if (text) {
+          event.preventDefault()
+          send(text)
+        }
+      }
+
+      return h('section', { className: 'sc-term' },
+        h('div', { className: 'sc-term-head' },
+          h('span', { className: `sc-term-dot${session && !closed ? '' : ' is-off'}` }),
+          h('span', { className: 'sc-term-title' }, closed ? t('terminal.closed') : `${t('terminal.title')} · ${server.username}@${server.host}`),
+          h('button', { className: 'sc-term-btn', title: t('terminal.restart'), 'aria-label': t('terminal.restart'), onClick: () => void start() }, h(Icon, { name: 'refresh', size: 12 })),
+          h('button', { className: 'sc-term-btn', title: t('terminal.clear'), 'aria-label': t('terminal.clear'), onClick: () => setOutput('') }, h(Icon, { name: 'close', size: 12 })),
+        ),
+        h('pre', {
+          className: 'sc-term-out',
+          ref: boxRef,
+          tabIndex: 0,
+          role: 'textbox',
+          'aria-label': t('terminal.title'),
+          onKeyDown,
+          onPaste,
+        }, stripAnsi(output) || (busy ? t('terminal.connecting') : '')),
+        error ? h('div', { className: 'sc-term-error' }, error) : null,
+        h('div', { className: 'sc-term-hint' }, t('terminal.hint')),
+      )
+    }
+
+    function FilesTab({ t, server, tick, compact = false }) {
       const [dir, setDir] = useState({ path: '', loading: true, data: null, error: null })
       const [query, setQuery] = useState('')
       const [editor, setEditor] = useState(null)
@@ -2669,8 +2875,8 @@ window.__ModuleLoader__.load({
             ),
           ),
           h('td', { className: 'sc-mono', style: { textAlign: 'right' } }, isDir ? '—' : formatBytes(entry.size)),
-          h('td', { className: 'sc-muted sc-mono', style: { fontSize: 11 } }, formatFileTime(entry.mtime)),
-          h('td', { className: 'sc-mono', style: { fontSize: 11 } }, entry.mode || '—'),
+          compact ? null : h('td', { className: 'sc-muted sc-mono', style: { fontSize: 11 } }, formatFileTime(entry.mtime)),
+          compact ? null : h('td', { className: 'sc-mono', style: { fontSize: 11 } }, entry.mode || '—'),
           h('td', null,
             h('div', { className: 'sc-file-actions' },
               isDir ? null : h('button', { className: 'sc-btn ghost sc-iconbtn', title: t('files.download'), 'aria-label': `${t('files.download')} ${entry.name}`, onClick: () => void downloadEntry(entry) }, h(Icon, { name: 'download', size: 14 })),
@@ -2681,24 +2887,25 @@ window.__ModuleLoader__.load({
         )
       }
 
+      const innerClass = compact ? 'sc-files-compact' : 'sc-inner'
       const body = dir.loading && !dir.data
-        ? h('div', { className: 'sc-inner' },
+        ? h('div', { className: innerClass },
             h('div', { className: 'sc-hint' }, t('common.loading')),
             h('div', { className: 'sc-skeleton', style: { height: 44 } }),
             h('div', { className: 'sc-skeleton', style: { height: 280, marginTop: 8 } }),
           )
         : dir.error && !dir.data
-          ? h('div', { className: 'sc-inner' }, h(ErrorBox, { message: `${t('files.loadFailed')}: ${dir.error}`, onRetry: () => loadTo(dir.path), retryLabel: t('common.retry') }))
-          : h('div', { className: 'sc-inner' },
-              h('div', { className: 'sc-toolbar', style: { marginBottom: 8 } },
-                h('div', { style: { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' } },
-                  h('button', { className: 'sc-btn', disabled: !dir.data?.parent, onClick: () => navigate(dir.data?.parent ?? '/') }, h(Icon, { name: 'arrowUp', size: 14 }), t('files.up')),
-                  h('button', { className: 'sc-btn', onClick: () => navigate(dir.data?.home ?? '/') }, h(Icon, { name: 'home', size: 14 }), t('files.home')),
-                  h('button', { className: 'sc-btn', onClick: () => void loadTo(dir.path) }, h(Icon, { name: 'refresh', size: 14 }), t('common.refresh')),
+          ? h('div', { className: innerClass }, h(ErrorBox, { message: `${t('files.loadFailed')}: ${dir.error}`, onRetry: () => loadTo(dir.path), retryLabel: t('common.retry') }))
+          : h('div', { className: innerClass },
+              h('div', { className: 'sc-toolbar', style: { marginBottom: 8, padding: compact ? '5px 6px' : undefined } },
+                h('div', { style: { display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' } },
+                  h('button', { className: 'sc-btn sc-iconbtn', disabled: !dir.data?.parent, title: t('files.up'), 'aria-label': t('files.up'), onClick: () => navigate(dir.data?.parent ?? '/') }, h(Icon, { name: 'arrowUp', size: 14 })),
+                  h('button', { className: 'sc-btn sc-iconbtn', title: t('files.home'), 'aria-label': t('files.home'), onClick: () => navigate(dir.data?.home ?? '/') }, h(Icon, { name: 'home', size: 14 })),
+                  h('button', { className: 'sc-btn sc-iconbtn', title: t('common.refresh'), 'aria-label': t('common.refresh'), onClick: () => void loadTo(dir.path) }, h(Icon, { name: 'refresh', size: 14 })),
                 ),
                 h('div', { className: 'sc-spacer' }),
-                h('button', { className: 'sc-btn', onClick: () => setPrompt({ kind: 'mkdir', value: '', busy: false, error: null }) }, h(Icon, { name: 'folder', size: 14 }), t('files.newFolder')),
-                h('button', { className: 'sc-btn primary', onClick: () => inputRef.current?.click() }, h(Icon, { name: 'upload', size: 14 }), t('files.upload')),
+                h('button', { className: `sc-btn${compact ? ' sc-iconbtn' : ''}`, title: t('files.newFolder'), 'aria-label': t('files.newFolder'), onClick: () => setPrompt({ kind: 'mkdir', value: '', busy: false, error: null }) }, h(Icon, { name: 'folder', size: 14 }), compact ? null : t('files.newFolder')),
+                h('button', { className: `sc-btn primary${compact ? ' sc-iconbtn' : ''}`, title: t('files.upload'), 'aria-label': t('files.upload'), onClick: () => inputRef.current?.click() }, h(Icon, { name: 'upload', size: 14 }), compact ? null : t('files.upload')),
               ),
               h('div', { className: 'sc-breadcrumb', 'aria-label': t('files.workspaceNote') },
                 crumbs.map((crumb, index) =>
@@ -2712,8 +2919,8 @@ window.__ModuleLoader__.load({
                   ),
                 ),
               ),
-              h('div', { className: 'sc-toolbar', style: { marginTop: 6 } },
-                h('div', { style: { position: 'relative', flex: 1, minWidth: 200 } },
+              h('div', { className: 'sc-toolbar', style: { marginTop: 2, padding: compact ? '5px 6px' : undefined } },
+                h('div', { style: { position: 'relative', flex: 1, minWidth: 120 } },
                   h('input', {
                     className: 'sc-input',
                     style: { paddingLeft: 30 },
@@ -2724,32 +2931,32 @@ window.__ModuleLoader__.load({
                   }),
                   h('span', { style: { position: 'absolute', left: 10, top: 10, color: 'var(--dsw-alias-label-secondary)', pointerEvents: 'none' } }, h(Icon, { name: 'search', size: 14 })),
                 ),
-                h('span', { className: 'sc-muted' }, `${filtered.length} / ${entries.length} ${t('files.items')}`),
+                h('span', { className: 'sc-muted', style: { fontSize: 11, whiteSpace: 'nowrap' } }, `${filtered.length} / ${entries.length}`),
               ),
               uploading?.busy
                 ? h('div', { className: 'sc-hint' }, `${t('files.uploading')} ${uploading.index + 1}/${uploading.total} · ${uploading.name}`)
                 : null,
               dir.error ? h(ErrorBox, { message: dir.error, onRetry: () => loadTo(dir.path), retryLabel: t('common.retry') }) : null,
               h(Card, {
-                right: h('span', { className: 'sc-muted' }, dir.data?.path ?? ''),
-                style: { marginTop: 8 },
+                right: compact ? null : h('span', { className: 'sc-muted' }, dir.data?.path ?? ''),
+                style: compact ? { marginTop: 6, padding: 8 } : { marginTop: 8 },
               },
-                h('div', { className: 'sc-table-wrap', style: { border: 0, maxHeight: 'calc(100vh - 360px)' } },
+                h('div', { className: 'sc-table-wrap', style: { border: 0, maxHeight: compact ? undefined : 'calc(100vh - 360px)' } },
                   h('table', { className: 'sc-table' },
                     h('thead', null, h('tr', null,
                       h('th', null, t('files.name')),
-                      h('th', { style: { width: 120, textAlign: 'right' } }, t('files.size')),
-                      h('th', { style: { width: 150 } }, t('files.modified')),
-                      h('th', { style: { width: 80 } }, t('files.mode')),
-                      h('th', { style: { width: 120, textAlign: 'right' } }, t('files.actions')),
+                      h('th', { style: { width: compact ? 70 : 120, textAlign: 'right' } }, t('files.size')),
+                      compact ? null : h('th', { style: { width: 150 } }, t('files.modified')),
+                      compact ? null : h('th', { style: { width: 80 } }, t('files.mode')),
+                      h('th', { style: { width: compact ? 84 : 120, textAlign: 'right' } }, t('files.actions')),
                     )),
                     h('tbody', null,
                       filtered.length === 0
-                        ? h('tr', null, h('td', { colSpan: 5 },
+                        ? h('tr', null, h('td', { colSpan: compact ? 3 : 5 },
                             h(Empty, {
                               icon: query.trim() ? 'search' : 'folder',
                               title: query.trim() ? t('files.noMatch') : t('files.empty'),
-                              hint: query.trim() ? undefined : t('files.emptyHint'),
+                              hint: query.trim() || compact ? undefined : t('files.emptyHint'),
                             }),
                           ))
                         : filtered.map(rowOf),
@@ -2757,7 +2964,7 @@ window.__ModuleLoader__.load({
                   ),
                 ),
               ),
-              h('div', { className: 'sc-drop' + (dragOver ? ' is-over' : '') },
+              compact ? null : h('div', { className: 'sc-drop' + (dragOver ? ' is-over' : '') },
                 dragOver ? t('files.dropHere') : `${t('files.uploadHint')} · ${t('files.workspaceNote')}`,
               ),
               h('input', {
@@ -4780,6 +4987,8 @@ window.__ModuleLoader__.load({
       })
       const [railWidth, setRailWidth] = useState(() => loadLayoutNumber('server-console:rail-width', 252, 180, 440))
       const [agentWidth, setAgentWidth] = useState(() => loadLayoutNumber('server-console:agent-width', 340, 280, 640))
+      const [filesWidth, setFilesWidth] = useState(() => loadLayoutNumber('server-console:files-width', 400, 280, 720))
+      const [termHeight, setTermHeight] = useState(() => loadLayoutNumber('server-console:term-height', 300, 120, 760))
       const [dialog, setDialog] = useState(null)
       const [deleting, setDeleting] = useState(null)
       const [logUnit, setLogUnit] = useState('')
@@ -4804,12 +5013,20 @@ window.__ModuleLoader__.load({
         try { localStorage.setItem('server-console:agent-width', String(agentWidth)) } catch {}
       }, [agentWidth])
 
+      useEffect(() => {
+        try { localStorage.setItem('server-console:files-width', String(filesWidth)) } catch {}
+      }, [filesWidth])
+
+      useEffect(() => {
+        try { localStorage.setItem('server-console:term-height', String(termHeight)) } catch {}
+      }, [termHeight])
+
       const startResize = useCallback((event, kind) => {
         event.preventDefault()
         const startX = event.clientX
-        const startWidth = kind === 'agent' ? agentWidth : railWidth
-        const min = kind === 'agent' ? 280 : 180
-        const max = kind === 'agent' ? 640 : 440
+        const startWidth = kind === 'agent' ? agentWidth : kind === 'rail' ? railWidth : filesWidth
+        const min = kind === 'agent' ? 280 : kind === 'rail' ? 180 : 280
+        const max = kind === 'agent' ? 640 : kind === 'rail' ? 440 : 720
         try { event.currentTarget.setPointerCapture?.(event.pointerId) } catch {}
         const previousCursor = document.body.style.cursor
         const previousSelect = document.body.style.userSelect
@@ -4818,7 +5035,8 @@ window.__ModuleLoader__.load({
         const onMove = (moveEvent) => {
           const next = Math.max(min, Math.min(max, startWidth + moveEvent.clientX - startX))
           if (kind === 'agent') setAgentWidth(next)
-          else setRailWidth(next)
+          else if (kind === 'rail') setRailWidth(next)
+          else setFilesWidth(next)
         }
         const onUp = () => {
           window.removeEventListener('pointermove', onMove)
@@ -4830,14 +5048,40 @@ window.__ModuleLoader__.load({
         window.addEventListener('pointermove', onMove)
         window.addEventListener('pointerup', onUp, { once: true })
         window.addEventListener('pointercancel', onUp, { once: true })
-      }, [agentWidth, railWidth])
+      }, [agentWidth, railWidth, filesWidth])
+
+      const startHeightResize = useCallback((event) => {
+        event.preventDefault()
+        const startY = event.clientY
+        const startHeight = termHeight
+        try { event.currentTarget.setPointerCapture?.(event.pointerId) } catch {}
+        const previousCursor = document.body.style.cursor
+        const previousSelect = document.body.style.userSelect
+        document.body.style.cursor = 'row-resize'
+        document.body.style.userSelect = 'none'
+        const onMove = (moveEvent) => {
+          const limit = Math.max(200, window.innerHeight - 260)
+          setTermHeight(Math.max(120, Math.min(limit, startHeight - (moveEvent.clientY - startY))))
+        }
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove)
+          window.removeEventListener('pointerup', onUp)
+          window.removeEventListener('pointercancel', onUp)
+          document.body.style.cursor = previousCursor
+          document.body.style.userSelect = previousSelect
+        }
+        window.addEventListener('pointermove', onMove)
+        window.addEventListener('pointerup', onUp, { once: true })
+        window.addEventListener('pointercancel', onUp, { once: true })
+      }, [termHeight])
 
       const nudgeResize = (event, kind) => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
         event.preventDefault()
         const delta = event.key === 'ArrowLeft' ? -16 : 16
         if (kind === 'agent') setAgentWidth((value) => Math.max(280, Math.min(640, value + delta)))
-        else setRailWidth((value) => Math.max(180, Math.min(440, value + delta)))
+        else if (kind === 'rail') setRailWidth((value) => Math.max(180, Math.min(440, value + delta)))
+        else setFilesWidth((value) => Math.max(280, Math.min(720, value + delta)))
       }
 
       const loadConnections = useCallback(async () => {
@@ -4892,7 +5136,6 @@ window.__ModuleLoader__.load({
         ['overview', 'activity'],
         ['kubernetes', 'grid'],
         ['docker', 'docker'],
-        ['files', 'folder'],
         ['services', 'server'],
         ['qps', 'activity'],
         ['logs', 'logs'],
@@ -4968,6 +5211,45 @@ window.__ModuleLoader__.load({
               onPointerDown: (event) => startResize(event, 'rail'),
               onKeyDown: (event) => nudgeResize(event, 'rail'),
             }),
+        selected
+          ? h('div', { className: 'sc-files-col', style: { width: `${filesWidth}px`, flexBasis: `${filesWidth}px` } },
+              h('div', { className: 'sc-files-pane' },
+                h(TabBoundary, {
+                  fallback: (error) => h(ErrorBox, { message: `${t('error.tabFailed')}: ${error?.message ?? String(error)}` }),
+                },
+                  h(FilesTab, { key: `${selected.id}:${selected.revision ?? 0}`, t, server: selected, tick, compact: true }),
+                ),
+              ),
+              h('div', {
+                className: 'sc-hsplit',
+                role: 'separator',
+                'aria-orientation': 'horizontal',
+                'aria-label': t('files.resizeHeight'),
+                tabIndex: 0,
+                onPointerDown: startHeightResize,
+                onKeyDown: (event) => {
+                  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+                  event.preventDefault()
+                  const delta = event.key === 'ArrowUp' ? 24 : -24
+                  setTermHeight((value) => Math.max(120, Math.min(Math.max(200, window.innerHeight - 260), value + delta)))
+                },
+              }),
+              h('div', { style: { height: `${termHeight}px`, flex: '0 0 auto', display: 'flex', minHeight: 0 } },
+                h(TerminalPanel, { key: `${selected.id}:${selected.revision ?? 0}`, t, server: selected }),
+              ),
+            )
+          : null,
+        selected
+          ? h('div', {
+              className: 'sc-splitter sc-splitter-files',
+              role: 'separator',
+              'aria-orientation': 'vertical',
+              'aria-label': t('files.resizeWidth'),
+              tabIndex: 0,
+              onPointerDown: (event) => startResize(event, 'files'),
+              onKeyDown: (event) => nudgeResize(event, 'files'),
+            })
+          : null,
         h(
           'main',
           { className: 'sc-main' },
@@ -5063,8 +5345,6 @@ window.__ModuleLoader__.load({
                       ? h(KubernetesTab, { key: `${selected.id}:${selected.revision ?? 0}`, t, server: selected, tick })
                       : tab === 'docker'
                         ? h(DockerTab, { key: `${selected.id}:${selected.revision ?? 0}`, t, server: selected, tick })
-                        : tab === 'files'
-                          ? h(FilesTab, { key: `${selected.id}:${selected.revision ?? 0}`, t, server: selected, tick })
                         : tab === 'services'
                         ? h(ServicesTab, { key: `${selected.id}:${selected.revision ?? 0}`, t, server: selected, tick, onOpenLogs: (unit) => { setLogUnit(unit); setTab('logs') } })
                         : tab === 'qps'

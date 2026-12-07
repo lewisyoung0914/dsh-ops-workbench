@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 import os
 
 S = 2
-W = 1800
+W = 2200
 
 BG = "#FFFFFF"
 RAIL_BG = "#F7F8FA"
@@ -137,12 +137,112 @@ class Canvas:
             self.text((x, y + row_h / 2), str(cell), size, TEXT if first_style else MUTED, anchor="lm")
 
 
-def chrome(c, active_tab, agent=False):
+def icon_up(c, x, y, color=MUTED):
+    c.line([(x + 7, y + 13), (x + 7, y + 3)], color, 1.4)
+    c.line([(x + 3, y + 7), (x + 7, y + 3)], color, 1.4)
+    c.line([(x + 11, y + 7), (x + 7, y + 3)], color, 1.4)
+
+
+def icon_home(c, x, y, color=MUTED):
+    c.line([(x + 2, y + 7), (x + 7, y + 2), (x + 12, y + 7)], color, 1.4)
+    c.line([(x + 3.5, y + 7), (x + 3.5, y + 13), (x + 10.5, y + 13), (x + 10.5, y + 7)], color, 1.4)
+
+
+def icon_refresh(c, x, y, color=MUTED):
+    c.d.arc([(x + 2) * S, (y + 2) * S, (x + 12) * S, (y + 12) * S], 60, 330, fill=color, width=int(1.4 * S))
+    c.line([(x + 9, y + 1.5), (x + 12, y + 5.5)], color, 1.4)
+    c.line([(x + 12, y + 5.5), (x + 8, y + 6.5)], color, 1.4)
+
+
+def files_column(c, x, w, h, term_h):
+    c.rect([x, 0, x + w, h], fill=BG)
+    # toolbar
+    bx = x + 10
+    for icon in (icon_up, icon_home, icon_refresh):
+        c.rect([bx, 10, bx + 26, 34], fill="#FFFFFF", outline=BORDER, radius=8)
+        icon(c, bx + 6, 15)
+        bx += 30
+    c.rect([x + w - 62, 10, x + w - 36, 34], fill="#FFFFFF", outline=BORDER, radius=8)
+    icon_edit(c, x + w - 55, 15)
+    c.rect([x + w - 32, 10, x + w - 8, 34], fill="#111827", radius=8)
+    icon_up(c, x + w - 27, 15, "#FFFFFF")
+
+    # breadcrumb
+    cx = x + 12
+    for index, label in enumerate(("/", "home", "guozhi")):
+        if index > 0:
+            c.text((cx + 1, 46), "/", 10.5, FAINT)
+            cx += 8
+        wl = c.width(label, 10.5, bold=index == 2) + 8
+        c.text((cx + 4, 46), label, 10.5, TEXT if index == 2 else MUTED, bold=index == 2)
+        cx += wl
+
+    # filter
+    c.rect([x + 10, 66, x + w - 10, 90], fill="#FFFFFF", outline=BORDER, radius=8)
+    c.text((x + 20, 78), "搜索当前目录", 10, FAINT, anchor="lm")
+
+    # list
+    list_top = 100
+    list_bottom = h - term_h - 10
+    entries = [
+        ("dir", "deploy-staging", "—"),
+        ("dir", "logs", "—"),
+        ("dir", ".ssh", "—"),
+        ("dir", "gzclaw-backups", "—"),
+        ("file", "rollback-image-tags.txt", "14.7 KB"),
+        ("file", "start_kyc_server_all.sh", "1.1 KB"),
+        ("file", "delcheck.py", "18.3 KB"),
+        ("file", "metrics-images.tar", "153 MB"),
+        ("file", "files_backup.sql", "73.2 KB"),
+    ]
+    c.rect([x + 10, list_top, x + w - 10, list_bottom], fill=CARD_BG, outline=BORDER, radius=10)
+    ry = list_top + 6
+    for kind, name, size in entries:
+        if ry + 30 > list_bottom:
+            break
+        if kind == "dir":
+            c.line([(x + 20, ry + 18), (x + 20, ry + 12), (x + 24, ry + 12), (x + 25.5, ry + 14), (x + 29, ry + 14)], BORDER, 1.3)
+        else:
+            c.rect([x + 21, ry + 12, x + 28, ry + 20], outline=MUTED, radius=1.5, width=1.1)
+        c.text((x + 34, ry + 16), name, 11, BRAND, anchor="lm")
+        c.text((x + w - 74, ry + 16), size, 10, FAINT, mono=True, anchor="ra")
+        if kind == "file":
+            icon_download(c, x + w - 62, ry + 9)
+        icon_edit(c, x + w - 46, ry + 10)
+        icon_trash(c, x + w - 32, ry + 10)
+        ry += 30
+        c.line([(x + 14, ry), (x + w - 14, ry)], "#F4F5F7")
+
+    # terminal
+    ty = h - term_h
+    c.line([(x, ty - 4), (x + w, ty - 4)], BORDER)
+    c.rect([x, ty, x + w, h], fill="#0F1115")
+    c.rect([x + 9, ty + 9, x + 15, ty + 15], fill="#3ECF8E", radius=4)
+    c.text((x + 21, ty + 12), "终端 · guozhi@192.168.100.33", 10, "#93A0B4", anchor="lm")
+    c.text((x + w - 12, ty + 12), "⟳  ✕", 10, "#93A0B4", anchor="rm")
+    lines = [
+        ("guozhi@prod-33:~$ ls -al deploy-staging", "#D7DBE3"),
+        ("total 48", "#9AA4B2"),
+        ("drwxrwxr-x  6 guozhi guozhi 4096 Nov 28 09:14 .", "#9AA4B2"),
+        ("-rwxr-xr-x  1 guozhi guozhi 1128 Oct 30 08:52 start.sh", "#9AA4B2"),
+        ("guozhi@prod-33:~$ docker ps --format '{{.Names}}' | wc -l", "#D7DBE3"),
+        ("63", "#9AA4B2"),
+        ("guozhi@prod-33:~$ ", "#D7DBE3"),
+    ]
+    ly = ty + 32
+    for text, color in lines:
+        c.text((x + 10, ly), text, 9.5, color, mono=True)
+        ly += 15
+    c.text((x + 10, h - 15), "点击终端后直接输入 · Ctrl+C / Tab / 方向键 / 粘贴", 8.5, "#6F7B8D")
+
+
+def chrome(c, active_tab, agent=True, server="192.168.100.33", host="guozhi@192.168.100.33:22", files=True):
+    """Draws agent column, rail, files column and main head; returns the body rect."""
     h = c.size[1]
     if agent:
-        agent_panel(c, 0, 380, h)
+        agent_panel(c, 0, 340, h)
 
-    rail_x = 380 if agent else 0
+    rail_x = 340 if agent else 0
     c.rect([rail_x, 0, rail_x + 248, h], fill=RAIL_BG)
     c.line([(rail_x + 248, 0), (rail_x + 248, h)], BORDER)
     c.text((rail_x + 18, 26), "服务器", 13.5, TEXT, bold=True)
@@ -167,18 +267,26 @@ def chrome(c, active_tab, agent=False):
     c.rect([rail_x + 12, h - 66, rail_x + 236, h - 24], fill="#FFFFFF", outline=BORDER, radius=9)
     c.text((rail_x + 124, h - 45), "添加服务器", 12, MUTED, anchor="mm")
 
-    x0 = rail_x + 248 + 26
-    c.text((x0, 34), "192.168.100.33", 19, TEXT, bold=True, anchor="lm")
-    c.pill((x0 + c.width("192.168.100.33", 19, bold=True) + 12, 24), "在线", SUCCESS, SUCCESS_BG, 11, 21)
-    c.text((x0, 62), "guozhi@192.168.100.33:22", 11, FAINT)
+    main_x = rail_x + 248
+    if files:
+        files_w = 388
+        c.line([(main_x, 0), (main_x, h)], BORDER)
+        term_h = min(300, int(h * 0.42))
+        files_column(c, main_x + 1, files_w - 1, h, term_h)
+        main_x += files_w
+        c.line([(main_x, 0), (main_x, h)], BORDER)
+
+    x0 = main_x + 26
+    c.text((x0, 34), server, 19, TEXT, bold=True, anchor="lm")
+    c.pill((x0 + c.width(server, 19, bold=True) + 12, 24), "在线", SUCCESS, SUCCESS_BG, 11, 21)
+    c.text((x0, 62), host, 11, FAINT)
     c.rect([W - 118, 26, W - 26, 58], fill="#FFFFFF", outline=BORDER, radius=9)
     c.text((W - 72, 42), "刷新", 12, MUTED, anchor="mm")
 
-    tabs = ["概览", "Kubernetes", "Docker", "文件", "服务", "QPS", "错误日志"]
+    tabs = ["概览", "Kubernetes", "Docker", "服务", "QPS", "错误日志"]
     tx = x0
     for tab in tabs:
         active = tab == active_tab
-        tx += 0
         w = c.width(tab, 12.5, bold=active)
         c.text((tx, 98), tab, 12.5, TEXT if active else MUTED, bold=active, anchor="lm")
         if active:
@@ -457,12 +565,13 @@ def render_services(path):
 
 def render_agent(path):
     c = Canvas(800)
-    body = chrome(c, "Docker", agent=True)
+    body = chrome(c, "Docker")
     x1, y1, x2, _ = body
     y = hero(c, body, "Docker 引擎", "v29.2.1 · Ubuntu 24.04.3 LTS · 存储驱动 overlayfs", "63/92 运行中")
     y = statgrid(c, body, y + 10, [("运行中", "63 / 92"), ("已停止", "29"), ("镜像", "87"), ("CPU 合计", "310.23%")])
     docker_table(c, body, y + 22)
-    caption(c, body, "Agent 与右侧面板共用同一会话；询问卡片出现在输入框上方")
+    c.rect([1, 1, 340, c.size[1] - 2], outline=BRAND, radius=2, width=2)
+    caption(c, body, "第一列是 Agent 对话：会话绑定当前服务器，可直接调用 server_console")
     save(c, path)
 
 
@@ -495,78 +604,15 @@ def icon_trash(c, x, y, color=ERROR):
 
 
 def render_files(path):
-    c = Canvas(700)
-    body = chrome(c, "文件")
+    c = Canvas(800)
+    body = chrome(c, "Docker")
     x1, y1, x2, _ = body
-    y = y1
-    bx = x1
-    for label in ("上级", "主目录", "刷新"):
-        bx += button(c, bx, y, label)
-    w1 = c.width("新建文件夹", 11.5) + 20
-    c.rect([x2 - w1 - 6 - (c.width("上传", 11.5) + 20) - 6, y, x2 - (c.width("上传", 11.5) + 20) - 6, y + 30], fill="#FFFFFF", outline=BORDER, radius=9)
-    c.text((x2 - (c.width("上传", 11.5) + 20) - 6 - w1 / 2, y + 15), "新建文件夹", 11.5, MUTED, anchor="mm")
-    button(c, x2 - (c.width("上传", 11.5) + 20), y, "上传", primary=True)
-
-    crumb_y = y + 46
-    crumbs = ["/", "home", "guozhi", "deploy-staging"]
-    cx = x1
-    for index, crumb in enumerate(crumbs):
-        if index > 0:
-            c.text((cx + 2, crumb_y), "/", 11.5, FAINT)
-            cx += 12
-        w = c.width(crumb, 11.5, bold=index == len(crumbs) - 1) + 10
-        c.text((cx + 5, crumb_y), crumb, 11.5, TEXT if index == len(crumbs) - 1 else MUTED, bold=index == len(crumbs) - 1)
-        cx += w
-
-    fy = y + 70
-    c.rect([x1, fy, x1 + 430, fy + 30], fill="#FFFFFF", outline=BORDER, radius=9)
-    c.text((x1 + 14, fy + 15), "搜索当前目录", 10.5, FAINT, anchor="lm")
-    c.text((x1 + 470, fy + 15), "9 / 24 项", 10.5, FAINT, anchor="lm")
-
-    ty = fy + 44
-    rows = [
-        ("dir", "deploy-staging", "—", "2026-11-28 09:14", "0755"),
-        ("dir", "logs", "—", "2026-10-24 16:02", "0775"),
-        ("dir", ".ssh", "—", "2026-11-11 10:31", "0700"),
-        ("dir", "gzclaw-backups", "—", "2026-11-26 22:41", "0700"),
-        ("file", "rollback-image-tags-20261022.txt", "14.7 KB", "2026-11-30 19:20", "0664"),
-        ("file", "start_kyc_server_all.sh", "1.1 KB", "2026-10-30 08:52", "0664"),
-        ("file", "delcheck.py", "18.3 KB", "2026-11-25 15:07", "0664"),
-        ("file", "metrics-images.tar", "153 MB", "2026-09-25 11:22", "0664"),
-    ]
-    head_h = 30
-    row_h = 38
-    c.rect([x1, ty, x2, ty + head_h + row_h * len(rows) + 10], fill=CARD_BG, outline=BORDER, radius=12)
-    c.rect([x1 + 12, ty + 8, x2 - 12, ty + 6 + head_h], fill="#FAFAFB", radius=8)
-    cols = [x1 + 24, x1 + 560, x1 + 690, x1 + 870, x2 - 24]
-    for label, x in zip(("名称", "大小", "修改时间", "权限", "操作"), cols):
-        anchor = "ra" if x in (x1 + 560, x2 - 24) else "la"
-        c.text((x, ty + 8 + head_h / 2), label, 11, MUTED, bold=True, anchor=anchor)
-
-    ry = ty + 8 + head_h
-    for kind, name, size, modified, mode in rows:
-        if kind == "dir":
-            c.rect([x1 + 24, ry + 11, x1 + 36, ry + 23], fill="#EAF0FF" if False else None, radius=2)
-            c.line([(x1 + 25, ry + 20), (x1 + 25, ry + 13), (x1 + 30, ry + 13), (x1 + 31.5, ry + 15), (x1 + 35, ry + 15)], BORDER, 1.4)
-        else:
-            c.rect([x1 + 26, ry + 12, x1 + 34, ry + 22], outline=MUTED, radius=1.5, width=1.2)
-        c.text((x1 + 42, ry + 17), name, 11.5, BRAND if kind == "file" or True else TEXT, anchor="lm")
-        c.text((x1 + 560, ry + 17), size, 11, MUTED, mono=True, anchor="ra")
-        c.text((x1 + 690, ry + 17), modified, 10.5, FAINT, mono=True, anchor="lm")
-        c.text((x1 + 870, ry + 17), mode, 11, MUTED, mono=True, anchor="lm")
-        icon_x = x2 - 96
-        if kind == "file":
-            icon_download(c, icon_x, ry + 10)
-        icon_edit(c, icon_x + 28, ry + 8)
-        icon_trash(c, icon_x + 56, ry + 8)
-        ry += row_h
-        c.line([(x1 + 12, ry), (x2 - 12, ry)], "#F2F3F5")
-
-    c.rect([x1, ry + 12, x2, ry + 62], outline=BORDER, radius=10)
-    c.text((x1 + (x2 - x1) / 2, ry + 37), "可多选，单个文件最大 32 MB · 直接操作服务器上的文件", 10.5, FAINT, anchor="mm")
-    caption(c, body, "SFTP 直连：浏览、下载、上传、编辑、重命名、删除")
+    y = hero(c, body, "Docker 引擎", "v29.2.1 · Ubuntu 24.04.3 LTS · 存储驱动 overlayfs", "63/92 运行中")
+    y = statgrid(c, body, y + 10, [("运行中", "63 / 92"), ("已停止", "29"), ("镜像", "87"), ("CPU 合计", "310.23%")])
+    docker_table(c, body, y + 22)
+    c.rect([588, 1, 976, c.size[1] - 2], outline=BRAND, radius=2, width=2)
+    caption(c, body, "第三列：文件浏览在上、SSH 终端在下，中间可拖动调整高度")
     save(c, path)
-
 
 if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
