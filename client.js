@@ -23,6 +23,8 @@ window.__ModuleLoader__.load({
       'common.delete': '删除',
       'common.edit': '编辑',
       'common.close': '关闭',
+      'common.showAll': '展开全部',
+      'common.collapse': '收起',
       'common.retry': '重试',
       'common.loading': '加载中…',
       'common.auto': '自动刷新',
@@ -139,6 +141,9 @@ window.__ModuleLoader__.load({
       'overview.systemMode': '系统态',
       'overview.iowait': 'IO 等待',
       'overview.mount': '挂载点',
+      'overview.mounts': '个挂载点',
+      'overview.nics': '个网卡',
+      'overview.procs': '个进程',
       'overview.noData': '暂无数据',
       'overview.collectFailed': '采集失败',
       'overview.cache': '缓存',
@@ -420,6 +425,8 @@ window.__ModuleLoader__.load({
       'common.delete': 'Delete',
       'common.edit': 'Edit',
       'common.close': 'Close',
+      'common.showAll': 'Show all',
+      'common.collapse': 'Collapse',
       'common.retry': 'Retry',
       'common.loading': 'Loading…',
       'common.auto': 'Auto refresh',
@@ -536,6 +543,9 @@ window.__ModuleLoader__.load({
       'overview.systemMode': 'System',
       'overview.iowait': 'IO wait',
       'overview.mount': 'Mount',
+      'overview.mounts': 'mounts',
+      'overview.nics': 'interfaces',
+      'overview.procs': 'processes',
       'overview.noData': 'No data',
       'overview.collectFailed': 'Collection failed',
       'overview.cache': 'Cache',
@@ -1131,6 +1141,16 @@ window.__ModuleLoader__.load({
       .sc-files-pane > .sc-files-drag{flex:1 1 0;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
       .sc-files-split{position:relative;display:flex;flex-direction:row;align-items:stretch;height:100%;min-height:0;min-width:0;overflow:hidden}
       .sc-files-list{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;flex:1 1 auto}
+      .sc-scroll-list{max-height:260px;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:0;padding-right:4px}
+      .sc-scroll-list.is-expanded{max-height:none}
+      .sc-scroll-table{max-height:260px;overflow-y:auto}
+      .sc-scroll-table::-webkit-scrollbar{width:10px;height:10px}
+      .sc-scroll-table::-webkit-scrollbar-track{background:var(--dsw-alias-bg-layer-2);border-radius:6px}
+      .sc-scroll-table::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 45%,transparent);border-radius:6px}
+      .sc-scroll-list::-webkit-scrollbar{width:10px}
+      .sc-scroll-list::-webkit-scrollbar-track{background:var(--dsw-alias-bg-layer-2);border-radius:6px}
+      .sc-scroll-list::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 45%,transparent);border-radius:6px}
+      .sc-scroll-list::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 65%,transparent)}
       .sc-files-list-inner{display:flex;flex-direction:column;gap:6px;min-height:0;height:100%;overflow:hidden;padding:8px 10px 0}
       .sc-files-table{flex:1 1 0;min-height:0;overflow:auto;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-base)}
       .sc-files-table .sc-table{margin:0;table-layout:fixed}
@@ -1703,6 +1723,8 @@ window.__ModuleLoader__.load({
 
     function OverviewTab({ t, server, tick, onStatus, status }) {
       const [state, setState] = useState({ loading: true, data: null, error: null })
+      const [showAllDisks, setShowAllDisks] = useState(false)
+      const [showAllNics, setShowAllNics] = useState(false)
       const seriesKey = `server-console:cpu:${server.id}`
       const [history, setHistory] = useState(() => loadSeries(seriesKey))
       const historyRef = useRef(history)
@@ -1860,27 +1882,47 @@ window.__ModuleLoader__.load({
           ),
           h(
             Card,
-            { title: t('overview.disk'), icon: 'disk', right: h('span', { className: 'sc-muted' }, data.disks.length > 0 ? `${Math.min(4, data.disks.length)} / ${data.disks.length}` : '0') },
+            {
+              title: t('overview.disk'),
+              icon: 'disk',
+              right: h('div', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
+                h('span', { className: 'sc-muted' }, `${data.disks.length} ${t('overview.mounts')}`),
+                data.disks.length > 4
+                  ? h('button', { className: 'sc-btn ghost', style: { fontSize: 11, padding: '2px 6px' }, onClick: () => setShowAllDisks((value) => !value) }, showAllDisks ? t('common.collapse') : t('common.showAll'))
+                  : null,
+              ),
+            },
             data.disks.length === 0
               ? h('div', { className: 'sc-muted' }, t('overview.noData'))
-              : data.disks.slice(0, 4).map((disk) =>
-                  h(
-                    'div',
-                    { className: 'sc-disk', key: `${disk.filesystem}:${disk.mount}` },
+              : h('div', { className: `sc-scroll-list${showAllDisks ? ' is-expanded' : ''}` },
+                  data.disks.map((disk) =>
                     h(
                       'div',
-                      { className: 'sc-disk-top' },
-                      h('span', { className: 'sc-disk-mount', title: disk.mount }, disk.mount),
-                      h('span', { className: 'sc-row-value' }, `${Number(disk.usagePct ?? disk.usePct ?? 0).toFixed(0)}%`),
+                      { className: 'sc-disk', key: `${disk.filesystem}:${disk.mount}` },
+                      h(
+                        'div',
+                        { className: 'sc-disk-top' },
+                        h('span', { className: 'sc-disk-mount', title: disk.mount }, disk.mount),
+                        h('span', { className: 'sc-row-value' }, `${Number(disk.usagePct ?? disk.usePct ?? 0).toFixed(0)}%`),
+                      ),
+                      h(Bar, { value: disk.usagePct ?? disk.usePct, tone: (disk.usagePct ?? 0) >= 90 ? 'error' : (disk.usagePct ?? 0) >= 80 ? 'warn' : 'success' }),
+                      h('div', { className: 'sc-disk-meta' }, `${formatBytes(disk.used)} / ${formatBytes(disk.total)} · ${disk.filesystem}`),
                     ),
-                    h(Bar, { value: disk.usagePct ?? disk.usePct, tone: (disk.usagePct ?? 0) >= 90 ? 'error' : (disk.usagePct ?? 0) >= 80 ? 'warn' : 'success' }),
-                    h('div', { className: 'sc-disk-meta' }, `${formatBytes(disk.used)} / ${formatBytes(disk.total)} · ${disk.filesystem}`),
                   ),
                 ),
           ),
           h(
             Card,
-            { title: t('overview.network'), icon: 'network', right: h('span', { className: 'sc-muted' }, data.network.interfaces.length > 0 ? `${Math.min(3, data.network.interfaces.length)} / ${data.network.interfaces.length}` : '0') },
+            {
+              title: t('overview.network'),
+              icon: 'network',
+              right: h('div', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
+                h('span', { className: 'sc-muted' }, `${data.network.interfaces.length} ${t('overview.nics')}`),
+                data.network.interfaces.length > 3
+                  ? h('button', { className: 'sc-btn ghost', style: { fontSize: 11, padding: '2px 6px' }, onClick: () => setShowAllNics((value) => !value) }, showAllNics ? t('common.collapse') : t('common.showAll'))
+                  : null,
+              ),
+            },
             h(
               'div',
               { style: { display: 'flex', gap: 24 } },
@@ -1889,8 +1931,8 @@ window.__ModuleLoader__.load({
             ),
             h(
               'div',
-              { style: { marginTop: 14 } },
-              data.network.interfaces.slice(0, 3).map((item) =>
+              { className: `sc-scroll-list${showAllNics ? ' is-expanded' : ''}`, style: { marginTop: 14 } },
+              data.network.interfaces.map((item) =>
                 h(
                   'div',
                   { className: 'sc-row', key: item.name },
@@ -1921,10 +1963,10 @@ window.__ModuleLoader__.load({
           { className: 'sc-grid-3' },
           h(
             Card,
-            { title: t('overview.processes'), icon: 'activity', right: h('span', { className: 'sc-muted' }, data.processes.length > 0 ? `${Math.min(6, data.processes.length)} / ${data.processes.length}` : '0') },
+            { title: t('overview.processes'), icon: 'activity', right: h('span', { className: 'sc-muted' }, `${data.processes.length} ${t('overview.procs')}`) },
             h(
               'div',
-              { className: 'sc-table-wrap', style: { border: 0, borderRadius: 0 } },
+              { className: 'sc-table-wrap sc-scroll-table', style: { border: 0, borderRadius: 0 } },
               h(
                 'table',
                 { className: 'sc-table' },
@@ -1932,7 +1974,7 @@ window.__ModuleLoader__.load({
                 h(
                   'tbody',
                   null,
-                  data.processes.slice(0, 6).map((process) =>
+                  data.processes.map((process) =>
                     h(
                       'tr',
                       { key: process.pid },
