@@ -1140,7 +1140,7 @@ window.__ModuleLoader__.load({
       .sc-files-pane{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
       .sc-files-pane > .sc-files-drag{flex:1 1 0;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
       .sc-files-split{position:relative;display:flex;flex-direction:row;align-items:stretch;height:100%;min-height:0;min-width:0;overflow:hidden}
-      .sc-files-list{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;flex:1 1 auto}
+      .sc-files-list{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;flex:0 1 auto;max-width:55%}
       .sc-scroll-list{max-height:260px;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:0;padding-right:4px}
       .sc-scroll-list.is-expanded{max-height:none}
       .sc-scroll-table{max-height:260px;overflow-y:auto}
@@ -1162,7 +1162,7 @@ window.__ModuleLoader__.load({
       .sc-files-table::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 45%,transparent);border-radius:6px}
       .sc-files-table::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 65%,transparent)}
       .sc-splitter-filelist{flex:0 0 6px;width:6px}
-      .sc-file-editor{flex:1 1 0;min-width:240px;min-height:0;display:flex;flex-direction:column;background:var(--dsw-alias-bg-base);overflow:hidden;border-left:1px solid var(--dsw-alias-border-l1)}
+      .sc-file-editor{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--dsw-alias-bg-base);overflow:hidden;border-left:1px solid var(--dsw-alias-border-l1)}
       .sc-file-tabs{display:flex;align-items:stretch;gap:2px;padding:4px 6px 0;overflow-x:auto;flex:none;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2)}
       .sc-file-tab{display:flex;align-items:center;gap:6px;max-width:230px;padding:5px 5px 5px 9px;font-size:11.5px;color:var(--dsw-alias-label-secondary);border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap;flex:none}
       .sc-file-tab:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent)}
@@ -3297,7 +3297,10 @@ window.__ModuleLoader__.load({
             },
           },
           h('div', { className: 'sc-files-split' },
-            h('div', { className: 'sc-files-list', style: tabs.length ? { width: `${listWidth}px`, flex: '0 0 auto' } : undefined }, listPane),
+            h('div', {
+              className: 'sc-files-list',
+              style: tabs.length ? { width: `${listWidth}px`, flex: '0 1 auto', minWidth: 160, maxWidth: '55%' } : undefined,
+            }, listPane),
             tabs.length
               ? h('div', {
                   className: 'sc-splitter sc-splitter-filelist',
