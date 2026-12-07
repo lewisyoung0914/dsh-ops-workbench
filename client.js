@@ -365,6 +365,9 @@ window.__ModuleLoader__.load({
       'terminal.clear': '清屏',
       'files.resizeWidth': '调整文件列宽度',
       'files.resizeHeight': '调整终端高度',
+      'main.collapse': '收起右侧面板',
+      'main.expand': '展开右侧面板',
+      'main.label': '面板',
       'error.fileNotFound': '文件或目录不存在',
       'error.filePermission': '权限不足，当前 SSH 用户无法完成该操作',
       'error.fileExists': '目标已存在',
@@ -756,6 +759,9 @@ window.__ModuleLoader__.load({
       'terminal.clear': 'Clear',
       'files.resizeWidth': 'Resize the file column',
       'files.resizeHeight': 'Resize the terminal',
+      'main.collapse': 'Collapse the right panels',
+      'main.expand': 'Expand the right panels',
+      'main.label': 'Panels',
       'error.fileNotFound': 'File or folder not found',
       'error.filePermission': 'Permission denied for the SSH user',
       'error.fileExists': 'Target already exists',
@@ -1137,6 +1143,11 @@ window.__ModuleLoader__.load({
       .sc-term-error{flex:none;padding:4px 9px;font-size:11px;color:#ff9a9a;border-top:1px solid #232833}
       .sc-term-hint{flex:none;padding:4px 9px;font-size:10px;color:#6f7b8d;border-top:1px solid #232833}
       @media(max-width:1320px){.sc-files-col,.sc-splitter-files{display:none}}
+      .sc-main-restore{display:none}
+      .sc-main.is-collapsed{width:46px;flex:0 0 46px;padding:0;overflow:hidden;border-left:1px solid var(--dsw-alias-border-l1);align-items:center}
+      .sc-main.is-collapsed > :not(.sc-main-restore){display:none}
+      .sc-main.is-collapsed .sc-main-restore{display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:14px;width:100%}
+      .sc-main-restore-label{writing-mode:vertical-rl;font-size:10.5px;letter-spacing:.22em;color:var(--dsw-alias-label-secondary);user-select:none}
       @media(max-width:1180px){.sc-agent{width:300px;flex-basis:300px}}
       @media(max-width:980px){.sc-grid,.sc-grid-3{grid-template-columns:1fr}.sc-rail{width:220px;flex-basis:220px}.sc-statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
       @media(max-width:900px){.sc-agent,.sc-splitter-agent{display:none}}
@@ -4985,6 +4996,9 @@ window.__ModuleLoader__.load({
       const [railCollapsed, setRailCollapsed] = useState(() => {
         try { return localStorage.getItem('server-console:rail-collapsed') === '1' } catch { return false }
       })
+      const [mainCollapsed, setMainCollapsed] = useState(() => {
+        try { return localStorage.getItem('server-console:main-collapsed') === '1' } catch { return false }
+      })
       const [railWidth, setRailWidth] = useState(() => loadLayoutNumber('server-console:rail-width', 252, 180, 440))
       const [agentWidth, setAgentWidth] = useState(() => loadLayoutNumber('server-console:agent-width', 340, 280, 640))
       const [filesWidth, setFilesWidth] = useState(() => loadLayoutNumber('server-console:files-width', 400, 280, 720))
@@ -5004,6 +5018,10 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         try { localStorage.setItem('server-console:rail-collapsed', railCollapsed ? '1' : '0') } catch {}
       }, [railCollapsed])
+
+      useEffect(() => {
+        try { localStorage.setItem('server-console:main-collapsed', mainCollapsed ? '1' : '0') } catch {}
+      }, [mainCollapsed])
 
       useEffect(() => {
         try { localStorage.setItem('server-console:rail-width', String(railWidth)) } catch {}
@@ -5252,7 +5270,16 @@ window.__ModuleLoader__.load({
           : null,
         h(
           'main',
-          { className: 'sc-main' },
+          { className: `sc-main${mainCollapsed ? ' is-collapsed' : ''}` },
+          h('div', { className: 'sc-main-restore' },
+            h('button', {
+              className: 'sc-btn sc-iconbtn',
+              onClick: () => setMainCollapsed(false),
+              title: t('main.expand'),
+              'aria-label': t('main.expand'),
+            }, h(Icon, { name: 'collapse', size: 15 })),
+            h('div', { className: 'sc-main-restore-label' }, t('main.label')),
+          ),
           h(
             'div',
             { className: 'sc-mobile-picker' },
@@ -5307,6 +5334,12 @@ window.__ModuleLoader__.load({
                     h(
                       'div',
                       { className: 'sc-actions' },
+                      h('button', {
+                        className: 'sc-btn sc-iconbtn',
+                        onClick: () => setMainCollapsed(true),
+                        title: t('main.collapse'),
+                        'aria-label': t('main.collapse'),
+                      }, h(Icon, { name: 'chevron', size: 14 })),
                       h('button', { className: 'sc-btn', onClick: () => setTick((value) => value + 1) }, h(Icon, { name: 'refresh', size: 14 }), t('common.refresh')),
                       h('button', { className: 'sc-btn sc-iconbtn', onClick: () => setDialog({ mode: 'edit', server: selected }), title: t('common.edit'), 'aria-label': t('common.edit') }, h(Icon, { name: 'edit', size: 14 })),
                       h('button', { className: 'sc-btn sc-iconbtn danger', onClick: () => setDeleting(selected), title: t('common.delete'), 'aria-label': t('common.delete') }, h(Icon, { name: 'trash', size: 14 })),

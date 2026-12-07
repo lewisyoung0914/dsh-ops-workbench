@@ -25,7 +25,7 @@ A server inspection panel for [DeepSeek Harness](https://github.com/deepseek-ai/
 
 ## Screens
 
-The panel is four columns, left to right: **agent chat · server list · files and terminal · data panels**. The third column splits vertically — file browser on top, SSH terminal below — and every boundary is draggable; widths and the terminal height are remembered.
+The panel is four columns, left to right: **agent chat · server list · files and terminal · data panels**. The third column splits vertically — file browser on top, SSH terminal below — and every boundary is draggable; widths and the terminal height are remembered. The data panels collapse to a slim vertical strip with the `›` button in their header, and the strip's button brings them back; the server list collapses the same way.
 
 > The images below are rendered from the plugin's actual structure, spacing and colour tokens (`docs/screenshots/make_shots.py`). Data comes from a real host; they are illustrations, not runtime screenshots.
 
