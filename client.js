@@ -5060,7 +5060,7 @@ window.__ModuleLoader__.load({
       })
       const [railWidth, setRailWidth] = useState(() => loadLayoutNumber('server-console:rail-width', 252, 180, 440))
       const [agentWidth, setAgentWidth] = useState(() => loadLayoutNumber('server-console:agent-width', 340, 280, 640))
-      const [filesWidth, setFilesWidth] = useState(() => loadLayoutNumber('server-console:files-width', 400, 280, 720))
+      const [filesWidth, setFilesWidth] = useState(() => loadLayoutNumber('server-console:files-width', 400, 280, 1600))
       const [termHeight, setTermHeight] = useState(() => loadLayoutNumber('server-console:term-height', 300, 120, 760))
       const [dialog, setDialog] = useState(null)
       const [deleting, setDeleting] = useState(null)
@@ -5103,7 +5103,13 @@ window.__ModuleLoader__.load({
         const startX = event.clientX
         const startWidth = kind === 'agent' ? agentWidth : kind === 'rail' ? railWidth : filesWidth
         const min = kind === 'agent' ? 280 : kind === 'rail' ? 180 : 280
-        const max = kind === 'agent' ? 640 : kind === 'rail' ? 440 : 720
+        // The file column may grow until the data panels keep a usable minimum.
+        const reserved = (kind === 'files' ? agentWidth + (railCollapsed ? 0 : railWidth) : 0) + 320
+        const max = kind === 'agent'
+          ? 640
+          : kind === 'rail'
+            ? 440
+            : Math.max(360, Math.min(1600, window.innerWidth - reserved))
         try { event.currentTarget.setPointerCapture?.(event.pointerId) } catch {}
         const previousCursor = document.body.style.cursor
         const previousSelect = document.body.style.userSelect
@@ -5125,7 +5131,7 @@ window.__ModuleLoader__.load({
         window.addEventListener('pointermove', onMove)
         window.addEventListener('pointerup', onUp, { once: true })
         window.addEventListener('pointercancel', onUp, { once: true })
-      }, [agentWidth, railWidth, filesWidth])
+      }, [agentWidth, railWidth, filesWidth, railCollapsed])
 
       const startHeightResize = useCallback((event) => {
         event.preventDefault()
@@ -5158,7 +5164,7 @@ window.__ModuleLoader__.load({
         const delta = event.key === 'ArrowLeft' ? -16 : 16
         if (kind === 'agent') setAgentWidth((value) => Math.max(280, Math.min(640, value + delta)))
         else if (kind === 'rail') setRailWidth((value) => Math.max(180, Math.min(440, value + delta)))
-        else setFilesWidth((value) => Math.max(280, Math.min(720, value + delta)))
+        else setFilesWidth((value) => Math.max(280, Math.min(Math.max(360, window.innerWidth - 320), value + delta)))
       }
 
       const loadConnections = useCallback(async () => {
