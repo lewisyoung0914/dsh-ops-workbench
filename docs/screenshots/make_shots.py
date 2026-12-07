@@ -27,6 +27,7 @@ WARN = "#B9770E"
 WARN_BG = "#FBF1E2"
 IDLE_BG = "#F0F1F3"
 IDLE_FG = "#5B6470"
+ERROR = "#C62828"
 
 FONTS = {
     ("sans", False): "C:/Windows/Fonts/msyh.ttc",
@@ -173,7 +174,7 @@ def chrome(c, active_tab, agent=False):
     c.rect([W - 118, 26, W - 26, 58], fill="#FFFFFF", outline=BORDER, radius=9)
     c.text((W - 72, 42), "刷新", 12, MUTED, anchor="mm")
 
-    tabs = ["概览", "Kubernetes", "Docker", "服务", "QPS", "错误日志"]
+    tabs = ["概览", "Kubernetes", "Docker", "文件", "服务", "QPS", "错误日志"]
     tx = x0
     for tab in tabs:
         active = tab == active_tab
@@ -465,11 +466,114 @@ def render_agent(path):
     save(c, path)
 
 
+def button(c, x, y, label, primary=False, width=None):
+    w = width or (c.width(label, 11.5) + 20)
+    c.rect([x, y, x + w, y + 30], fill="#111827" if primary else "#FFFFFF", outline=None if primary else BORDER, radius=9)
+    c.text((x + w / 2, y + 15), label, 11.5, "#FFFFFF" if primary else MUTED, anchor="mm")
+    return w + 6
+
+
+def icon_download(c, x, y, color=MUTED):
+    c.line([(x + 7, y + 2), (x + 7, y + 10)], color, 1.4)
+    c.line([(x + 3, y + 7), (x + 7, y + 11)], color, 1.4)
+    c.line([(x + 11, y + 7), (x + 7, y + 11)], color, 1.4)
+    c.line([(x + 2, y + 14), (x + 12, y + 14)], color, 1.4)
+
+
+def icon_edit(c, x, y, color=MUTED):
+    c.line([(x + 2, y + 12), (x + 10, y + 4)], color, 1.4)
+    c.line([(x + 10, y + 4), (x + 12, y + 6)], color, 1.4)
+    c.line([(x + 12, y + 6), (x + 4, y + 14)], color, 1.4)
+    c.line([(x + 4, y + 14), (x + 2, y + 12)], color, 1.4)
+
+
+def icon_trash(c, x, y, color=ERROR):
+    c.line([(x + 2, y + 4), (x + 12, y + 4)], color, 1.3)
+    c.line([(x + 5, y + 4), (x + 5, y + 2)], color, 1.3)
+    c.line([(x + 9, y + 4), (x + 9, y + 2)], color, 1.3)
+    c.rect([x + 3.5, y + 4, x + 10.5, y + 14], outline=color, radius=1.5, width=1.3)
+
+
+def render_files(path):
+    c = Canvas(700)
+    body = chrome(c, "文件")
+    x1, y1, x2, _ = body
+    y = y1
+    bx = x1
+    for label in ("上级", "主目录", "刷新"):
+        bx += button(c, bx, y, label)
+    w1 = c.width("新建文件夹", 11.5) + 20
+    c.rect([x2 - w1 - 6 - (c.width("上传", 11.5) + 20) - 6, y, x2 - (c.width("上传", 11.5) + 20) - 6, y + 30], fill="#FFFFFF", outline=BORDER, radius=9)
+    c.text((x2 - (c.width("上传", 11.5) + 20) - 6 - w1 / 2, y + 15), "新建文件夹", 11.5, MUTED, anchor="mm")
+    button(c, x2 - (c.width("上传", 11.5) + 20), y, "上传", primary=True)
+
+    crumb_y = y + 46
+    crumbs = ["/", "home", "guozhi", "deploy-staging"]
+    cx = x1
+    for index, crumb in enumerate(crumbs):
+        if index > 0:
+            c.text((cx + 2, crumb_y), "/", 11.5, FAINT)
+            cx += 12
+        w = c.width(crumb, 11.5, bold=index == len(crumbs) - 1) + 10
+        c.text((cx + 5, crumb_y), crumb, 11.5, TEXT if index == len(crumbs) - 1 else MUTED, bold=index == len(crumbs) - 1)
+        cx += w
+
+    fy = y + 70
+    c.rect([x1, fy, x1 + 430, fy + 30], fill="#FFFFFF", outline=BORDER, radius=9)
+    c.text((x1 + 14, fy + 15), "搜索当前目录", 10.5, FAINT, anchor="lm")
+    c.text((x1 + 470, fy + 15), "9 / 24 项", 10.5, FAINT, anchor="lm")
+
+    ty = fy + 44
+    rows = [
+        ("dir", "deploy-staging", "—", "2026-11-28 09:14", "0755"),
+        ("dir", "logs", "—", "2026-10-24 16:02", "0775"),
+        ("dir", ".ssh", "—", "2026-11-11 10:31", "0700"),
+        ("dir", "gzclaw-backups", "—", "2026-11-26 22:41", "0700"),
+        ("file", "rollback-image-tags-20261022.txt", "14.7 KB", "2026-11-30 19:20", "0664"),
+        ("file", "start_kyc_server_all.sh", "1.1 KB", "2026-10-30 08:52", "0664"),
+        ("file", "delcheck.py", "18.3 KB", "2026-11-25 15:07", "0664"),
+        ("file", "metrics-images.tar", "153 MB", "2026-09-25 11:22", "0664"),
+    ]
+    head_h = 30
+    row_h = 38
+    c.rect([x1, ty, x2, ty + head_h + row_h * len(rows) + 10], fill=CARD_BG, outline=BORDER, radius=12)
+    c.rect([x1 + 12, ty + 8, x2 - 12, ty + 6 + head_h], fill="#FAFAFB", radius=8)
+    cols = [x1 + 24, x1 + 560, x1 + 690, x1 + 870, x2 - 24]
+    for label, x in zip(("名称", "大小", "修改时间", "权限", "操作"), cols):
+        anchor = "ra" if x in (x1 + 560, x2 - 24) else "la"
+        c.text((x, ty + 8 + head_h / 2), label, 11, MUTED, bold=True, anchor=anchor)
+
+    ry = ty + 8 + head_h
+    for kind, name, size, modified, mode in rows:
+        if kind == "dir":
+            c.rect([x1 + 24, ry + 11, x1 + 36, ry + 23], fill="#EAF0FF" if False else None, radius=2)
+            c.line([(x1 + 25, ry + 20), (x1 + 25, ry + 13), (x1 + 30, ry + 13), (x1 + 31.5, ry + 15), (x1 + 35, ry + 15)], BORDER, 1.4)
+        else:
+            c.rect([x1 + 26, ry + 12, x1 + 34, ry + 22], outline=MUTED, radius=1.5, width=1.2)
+        c.text((x1 + 42, ry + 17), name, 11.5, BRAND if kind == "file" or True else TEXT, anchor="lm")
+        c.text((x1 + 560, ry + 17), size, 11, MUTED, mono=True, anchor="ra")
+        c.text((x1 + 690, ry + 17), modified, 10.5, FAINT, mono=True, anchor="lm")
+        c.text((x1 + 870, ry + 17), mode, 11, MUTED, mono=True, anchor="lm")
+        icon_x = x2 - 96
+        if kind == "file":
+            icon_download(c, icon_x, ry + 10)
+        icon_edit(c, icon_x + 28, ry + 8)
+        icon_trash(c, icon_x + 56, ry + 8)
+        ry += row_h
+        c.line([(x1 + 12, ry), (x2 - 12, ry)], "#F2F3F5")
+
+    c.rect([x1, ry + 12, x2, ry + 62], outline=BORDER, radius=10)
+    c.text((x1 + (x2 - x1) / 2, ry + 37), "可多选，单个文件最大 32 MB · 直接操作服务器上的文件", 10.5, FAINT, anchor="mm")
+    caption(c, body, "SFTP 直连：浏览、下载、上传、编辑、重命名、删除")
+    save(c, path)
+
+
 if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
     for name, fn in [
         ("overview", render_overview),
         ("docker", render_docker),
+        ("files", render_files),
         ("kubernetes", render_kubernetes),
         ("services", render_services),
         ("agent", render_agent),

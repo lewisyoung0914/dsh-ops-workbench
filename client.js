@@ -40,6 +40,7 @@ window.__ModuleLoader__.load({
       'tabs.overview': '概览',
       'tabs.kubernetes': 'Kubernetes',
       'tabs.docker': 'Docker',
+      'tabs.files': '文件',
       'tabs.services': '服务',
       'tabs.qps': 'QPS',
       'tabs.logs': '错误日志',
@@ -299,6 +300,73 @@ window.__ModuleLoader__.load({
       'form.security': '密码使用 AES-256-GCM 加密保存在本机 DSH 数据目录。',
       'toast.saved': '已保存',
       'toast.deleted': '已删除',
+      'files.up': '上级',
+      'files.home': '主目录',
+      'files.newFolder': '新建文件夹',
+      'files.upload': '上传',
+      'files.searchPlaceholder': '搜索当前目录',
+      'files.name': '名称',
+      'files.size': '大小',
+      'files.modified': '修改时间',
+      'files.mode': '权限',
+      'files.actions': '操作',
+      'files.items': '项',
+      'files.empty': '这个目录是空的',
+      'files.emptyHint': '把文件拖到这里即可上传',
+      'files.noMatch': '没有匹配的条目',
+      'files.folder': '文件夹',
+      'files.file': '文件',
+      'files.symlink': '符号链接',
+      'files.brokenLink': '失效链接',
+      'files.download': '下载',
+      'files.rename': '重命名',
+      'files.delete': '删除',
+      'files.newFolderTitle': '新建文件夹',
+      'files.newFolderPlaceholder': '文件夹名称',
+      'files.renameTitle': '重命名',
+      'files.renamePlaceholder': '新的名称',
+      'files.deleteTitle': '删除条目',
+      'files.deleteRecursive': '递归删除目录及其中所有内容',
+      'files.deleteHint': '删除后无法恢复',
+      'files.uploadTitle': '上传文件',
+      'files.uploadHint': '可多选，单个文件最大 32 MB',
+      'files.uploading': '正在上传',
+      'files.dropHere': '松开即可上传到当前目录',
+      'files.editorTitle': '编辑文件',
+      'files.saved': '已保存',
+      'files.unsaved': '有未保存的修改',
+      'files.discard': '放弃修改',
+      'files.keepEditing': '继续编辑',
+      'files.closeTitle': '放弃未保存的修改？',
+      'files.conflict': '文件在打开后被其他程序修改过',
+      'files.overwrite': '覆盖',
+      'files.reload': '重新加载',
+      'files.binaryTitle': '二进制文件，无法预览',
+      'files.binaryHint': '可以下载到本地打开',
+      'files.tooLarge': '文件超过 2 MB，无法在面板内预览',
+      'files.loadFailed': '加载目录失败',
+      'files.readFailed': '读取文件失败',
+      'files.saveFailed': '保存失败',
+      'files.downloaded': '已下载',
+      'files.uploaded': '已上传',
+      'files.deleted': '已删除',
+      'files.renamed': '已重命名',
+      'files.created': '已创建',
+      'files.overwriteTitle': '文件已存在',
+      'files.overwriteMessage': '同名文件已存在，是否覆盖？',
+      'files.skip': '跳过',
+      'files.tooBigLocal': '文件超过 32 MB，无法上传',
+      'files.workspaceNote': '可读写：这里直接操作服务器上的文件',
+      'error.fileNotFound': '文件或目录不存在',
+      'error.filePermission': '权限不足，当前 SSH 用户无法完成该操作',
+      'error.fileExists': '目标已存在',
+      'error.fileTooLarge': '文件超过大小上限',
+      'error.isDirectory': '目标是目录',
+      'error.notDirectory': '目标不是目录',
+      'error.directoryNotEmpty': '目录非空',
+      'error.invalidName': '名称无效',
+      'error.noSpace': '目标磁盘空间不足',
+      'error.readOnly': '目标文件系统只读',
       'error.auth': '认证失败，请检查用户名、密码或私钥',
       'error.timeout': '连接超时，请检查地址、端口和网络',
       'error.refused': '端口拒绝连接，请确认 SSH 服务已启动',
@@ -355,6 +423,7 @@ window.__ModuleLoader__.load({
       'tabs.overview': 'Overview',
       'tabs.kubernetes': 'Kubernetes',
       'tabs.docker': 'Docker',
+      'tabs.files': 'Files',
       'tabs.services': 'Services',
       'tabs.qps': 'QPS',
       'tabs.logs': 'Error logs',
@@ -614,6 +683,73 @@ window.__ModuleLoader__.load({
       'form.security': 'Passwords are encrypted with AES-256-GCM in the local DSH data directory.',
       'toast.saved': 'Saved',
       'toast.deleted': 'Deleted',
+      'files.up': 'Up',
+      'files.home': 'Home',
+      'files.newFolder': 'New folder',
+      'files.upload': 'Upload',
+      'files.searchPlaceholder': 'Filter this folder',
+      'files.name': 'Name',
+      'files.size': 'Size',
+      'files.modified': 'Modified',
+      'files.mode': 'Mode',
+      'files.actions': 'Actions',
+      'files.items': 'items',
+      'files.empty': 'This folder is empty',
+      'files.emptyHint': 'Drop files here to upload them',
+      'files.noMatch': 'Nothing matches that filter',
+      'files.folder': 'Folder',
+      'files.file': 'File',
+      'files.symlink': 'Symbolic link',
+      'files.brokenLink': 'Broken link',
+      'files.download': 'Download',
+      'files.rename': 'Rename',
+      'files.delete': 'Delete',
+      'files.newFolderTitle': 'New folder',
+      'files.newFolderPlaceholder': 'Folder name',
+      'files.renameTitle': 'Rename',
+      'files.renamePlaceholder': 'New name',
+      'files.deleteTitle': 'Delete entry',
+      'files.deleteRecursive': 'Delete the folder and everything inside it',
+      'files.deleteHint': 'This cannot be undone',
+      'files.uploadTitle': 'Upload files',
+      'files.uploadHint': 'Select several files; 32 MB each at most',
+      'files.uploading': 'Uploading',
+      'files.dropHere': 'Release to upload into this folder',
+      'files.editorTitle': 'Edit file',
+      'files.saved': 'Saved',
+      'files.unsaved': 'Unsaved changes',
+      'files.discard': 'Discard changes',
+      'files.keepEditing': 'Keep editing',
+      'files.closeTitle': 'Discard unsaved changes?',
+      'files.conflict': 'The file changed on the server after you opened it',
+      'files.overwrite': 'Overwrite',
+      'files.reload': 'Reload',
+      'files.binaryTitle': 'Binary file, no preview',
+      'files.binaryHint': 'Download it to open locally',
+      'files.tooLarge': 'File is larger than 2 MB and cannot be previewed here',
+      'files.loadFailed': 'Could not load the folder',
+      'files.readFailed': 'Could not read the file',
+      'files.saveFailed': 'Save failed',
+      'files.downloaded': 'Downloaded',
+      'files.uploaded': 'Uploaded',
+      'files.deleted': 'Deleted',
+      'files.renamed': 'Renamed',
+      'files.created': 'Created',
+      'files.overwriteTitle': 'File already exists',
+      'files.overwriteMessage': 'A file with the same name exists. Overwrite it?',
+      'files.skip': 'Skip',
+      'files.tooBigLocal': 'File is larger than 32 MB and cannot be uploaded',
+      'files.workspaceNote': 'Read-write: these are the files on the server',
+      'error.fileNotFound': 'File or folder not found',
+      'error.filePermission': 'Permission denied for the SSH user',
+      'error.fileExists': 'Target already exists',
+      'error.fileTooLarge': 'File exceeds the size limit',
+      'error.isDirectory': 'Target is a directory',
+      'error.notDirectory': 'Target is not a directory',
+      'error.directoryNotEmpty': 'Directory is not empty',
+      'error.invalidName': 'Invalid name',
+      'error.noSpace': 'No space left on the target disk',
+      'error.readOnly': 'Target filesystem is read-only',
       'error.auth': 'Authentication failed; check the username, password, or key',
       'error.timeout': 'Connection timed out; check the address, port, and network',
       'error.refused': 'Connection refused; check that SSH is running',
@@ -942,6 +1078,26 @@ window.__ModuleLoader__.load({
       .sc-toast{position:fixed;right:24px;bottom:24px;z-index:1100;padding:10px 14px;border-radius:9px;font-size:12px;background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l2);box-shadow:0 8px 24px color-mix(in srgb,var(--dsw-alias-label-primary) 14%,transparent);color:var(--dsw-alias-label-primary);max-width:360px}
       .sc-toast.error{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 35%,transparent);color:var(--dsw-alias-state-error-primary)}
       @keyframes sc-pulse{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+      .sc-breadcrumb{display:flex;align-items:center;gap:1px;flex-wrap:wrap;font-size:12px;min-height:30px}
+      .sc-crumb{border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;padding:3px 5px;border-radius:6px;cursor:pointer;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .sc-crumb:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+      .sc-crumb.is-current{color:var(--dsw-alias-label-primary);font-weight:600;cursor:default}
+      .sc-crumb.is-current:hover{background:transparent}
+      .sc-crumb-sep{color:var(--dsw-alias-label-secondary);opacity:.55;padding:0 1px}
+      .sc-file-name{display:flex;align-items:center;gap:8px;min-width:0}
+      .sc-file-name .sc-link{max-width:560px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;text-align:left}
+      .sc-file-icon{display:inline-flex;flex:none;color:var(--dsw-alias-label-secondary)}
+      .sc-file-icon.is-dir{color:var(--dsw-alias-brand-primary)}
+      .sc-file-actions{display:flex;gap:2px;justify-content:flex-end;flex-wrap:wrap}
+      .sc-editor{display:flex;flex-direction:column;gap:10px}
+      .sc-editor-meta{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--dsw-alias-label-secondary);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+      .sc-editor textarea{width:100%;min-height:52vh;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.6;padding:12px;border-radius:10px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);tab-size:2;box-sizing:border-box}
+      .sc-editor textarea:focus{outline:2px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 45%,transparent);outline-offset:-1px}
+      .sc-editor-warn{font-size:11.5px;color:var(--dsw-alias-state-warn-primary,#b26a00);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+      .sc-drop{margin-top:10px;border:1px dashed var(--dsw-alias-border-l2);border-radius:10px;padding:16px;text-align:center;font-size:11.5px;color:var(--dsw-alias-label-secondary)}
+      .sc-drop.is-over{border-color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,transparent)}
+      .sc-file-toast{position:fixed;right:24px;bottom:24px;z-index:1100;padding:10px 14px;border-radius:9px;font-size:12px;background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l2);box-shadow:0 8px 24px color-mix(in srgb,var(--dsw-alias-label-primary) 14%,transparent);color:var(--dsw-alias-label-primary);max-width:360px}
+      .sc-file-toast.error{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 35%,transparent);color:var(--dsw-alias-state-error-primary)}
       @media(max-width:1180px){.sc-agent{width:300px;flex-basis:300px}}
       @media(max-width:980px){.sc-grid,.sc-grid-3{grid-template-columns:1fr}.sc-rail{width:220px;flex-basis:220px}.sc-statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
       @media(max-width:900px){.sc-agent,.sc-splitter-agent{display:none}}
@@ -970,6 +1126,29 @@ window.__ModuleLoader__.load({
     function formatRate(value) {
       return `${formatBytes(value)}/s`
     }
+
+    function formatFileTime(value) {
+      const ms = Number(value)
+      if (!Number.isFinite(ms) || ms <= 0) return '—'
+      const date = new Date(ms)
+      const pad = (part) => String(part).padStart(2, '0')
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => {
+          const result = String(reader.result ?? '')
+          const comma = result.indexOf(',')
+          resolve(comma >= 0 ? result.slice(comma + 1) : '')
+        }
+        reader.onerror = () => reject(reader.error ?? new Error('read failed'))
+        reader.readAsDataURL(file)
+      })
+    }
+
+    const FILE_MAX_TRANSFER = 32 * 1024 * 1024
 
     function formatDuration(seconds, t) {
       const total = Math.max(0, Math.floor(Number(seconds) || 0))
@@ -1039,6 +1218,16 @@ window.__ModuleLoader__.load({
       INVALID_KEY: 'error.invalidKey',
       CONNECTION_LOST: 'error.connectionLost',
       COMMAND_TIMEOUT: 'error.commandTimeout',
+      FILE_NOT_FOUND: 'error.fileNotFound',
+      FILE_PERMISSION: 'error.filePermission',
+      FILE_EXISTS: 'error.fileExists',
+      FILE_TOO_LARGE: 'error.fileTooLarge',
+      IS_A_DIRECTORY: 'error.isDirectory',
+      NOT_A_DIRECTORY: 'error.notDirectory',
+      DIRECTORY_NOT_EMPTY: 'error.directoryNotEmpty',
+      INVALID_NAME: 'error.invalidName',
+      NO_SPACE: 'error.noSpace',
+      READ_ONLY: 'error.readOnly',
     }
 
     async function api(name, body) {
@@ -1122,6 +1311,11 @@ window.__ModuleLoader__.load({
       stopSquare: h('rect', { x: 7, y: 7, width: 10, height: 10, rx: 2, fill: 'currentColor', stroke: 'none' }),
       file: [h('path', { key: 'a', d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z' }), h('path', { key: 'b', d: 'M14 2v6h6' })],
       history: [h('path', { key: 'a', d: 'M3 12a9 9 0 1 0 3-6.7' }), h('path', { key: 'b', d: 'M3 4v5h5' }), h('path', { key: 'c', d: 'M12 7v5l3 2' })],
+      folder: h('path', { d: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z' }),
+      upload: [h('path', { key: 'a', d: 'M12 16V4' }), h('path', { key: 'b', d: 'm7 9 5-5 5 5' }), h('path', { key: 'c', d: 'M5 20h14' })],
+      download: [h('path', { key: 'a', d: 'M12 4v12' }), h('path', { key: 'b', d: 'm7 11 5 5 5-5' }), h('path', { key: 'c', d: 'M5 20h14' })],
+      home: [h('path', { key: 'a', d: 'm3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z' }), h('path', { key: 'b', d: 'M9 21v-8h6v8' })],
+      arrowUp: [h('path', { key: 'a', d: 'M12 19V5' }), h('path', { key: 'b', d: 'm5 12 7-7 7 7' })],
     }
 
     function Icon({ name, size = 16 }) {
@@ -2218,6 +2412,512 @@ window.__ModuleLoader__.load({
           h('div', { className: 'sc-hint' }, `${t('common.updated')} ${formatClock(data.collectedAt)}${usageState ? ` · ${usageState}` : ''}`),
         ),
         logsTarget ? h(DockerContainerModal, { t, server, container: logsTarget, onClose: () => setLogsTarget(null) }) : null,
+      )
+    }
+
+    function FilesTab({ t, server, tick }) {
+      const [dir, setDir] = useState({ path: '', loading: true, data: null, error: null })
+      const [query, setQuery] = useState('')
+      const [editor, setEditor] = useState(null)
+      const [prompt, setPrompt] = useState(null)
+      const [removing, setRemoving] = useState(null)
+      const [uploading, setUploading] = useState(null)
+      const [dragOver, setDragOver] = useState(false)
+      const [notice, showNotice] = useToast()
+      const aliveRef = useRef(true)
+      const busyRef = useRef(false)
+      const lastTick = useRef(tick)
+      const inputRef = useRef(null)
+
+      const loadTo = useCallback(async (target) => {
+        if (busyRef.current) return
+        busyRef.current = true
+        setDir((current) => ({ ...current, loading: true, error: null }))
+        try {
+          const data = await api(`files?id=${encodeURIComponent(server.id)}&path=${encodeURIComponent(target ?? '')}`)
+          if (!aliveRef.current) return
+          setDir({ path: data.path, loading: false, data, error: null })
+        } catch (error) {
+          if (aliveRef.current) setDir((current) => ({ ...current, loading: false, error: error.message }))
+        } finally {
+          busyRef.current = false
+        }
+      }, [server.id])
+
+      useEffect(() => {
+        aliveRef.current = true
+        loadTo('')
+        return () => {
+          aliveRef.current = false
+        }
+      }, [loadTo])
+
+      useEffect(() => {
+        if (tick !== lastTick.current) {
+          lastTick.current = tick
+          loadTo(dir.path)
+        }
+      }, [tick, dir.path, loadTo])
+
+      const navigate = useCallback((target) => {
+        setQuery('')
+        void loadTo(target)
+      }, [loadTo])
+
+      const openFile = useCallback(async (entry) => {
+        const seed = {
+          path: entry.path,
+          name: entry.name,
+          size: entry.size,
+          mode: entry.mode,
+          mtime: entry.mtime,
+          loading: true,
+          text: '',
+          original: '',
+          dirty: false,
+          saving: false,
+          conflict: false,
+          confirmClose: false,
+          binary: false,
+          tooLarge: false,
+          error: null,
+        }
+        setEditor(seed)
+        try {
+          const file = await api(`file?id=${encodeURIComponent(server.id)}&path=${encodeURIComponent(entry.path)}`)
+          if (!aliveRef.current) return
+          setEditor({
+            ...seed,
+            loading: false,
+            path: file.path,
+            size: file.size,
+            mode: file.mode,
+            mtime: file.mtime,
+            text: file.text ?? '',
+            original: file.text ?? '',
+            binary: Boolean(file.binary),
+            tooLarge: Boolean(file.tooLarge),
+          })
+        } catch (error) {
+          if (aliveRef.current) setEditor((current) => (current ? { ...current, loading: false, error: error.message } : current))
+        }
+      }, [server.id])
+
+      async function saveEditor(force) {
+        if (!editor || editor.loading) return
+        const snapshot = editor
+        setEditor((current) => (current ? { ...current, saving: true, error: null } : current))
+        try {
+          const payload = { id: server.id, path: snapshot.path, content: snapshot.text }
+          if (!force && typeof snapshot.mtime === 'number') payload.mtime = snapshot.mtime
+          const result = await api('file-save', payload)
+          if (result.conflict) {
+            setEditor((current) => (current ? { ...current, saving: false, conflict: true } : current))
+            return
+          }
+          setEditor((current) => (current
+            ? { ...current, saving: false, conflict: false, mtime: result.mtime, size: result.size, original: current.text, dirty: false }
+            : current))
+          showNotice(t('files.saved'))
+          void loadTo(dir.path)
+        } catch (error) {
+          setEditor((current) => (current ? { ...current, saving: false, error: error.message } : current))
+        }
+      }
+
+      function closeEditor() {
+        if (editor?.dirty) {
+          setEditor((current) => (current ? { ...current, confirmClose: true } : current))
+          return
+        }
+        setEditor(null)
+      }
+
+      async function downloadEntry(entry) {
+        try {
+          const data = await api(`file-download?id=${encodeURIComponent(server.id)}&path=${encodeURIComponent(entry.path)}`)
+          const binary = atob(data.content)
+          const bytes = new Uint8Array(binary.length)
+          for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
+          const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
+          const anchor = document.createElement('a')
+          anchor.href = url
+          anchor.download = data.name || entry.name
+          document.body.appendChild(anchor)
+          anchor.click()
+          anchor.remove()
+          setTimeout(() => URL.revokeObjectURL(url), 5000)
+          showNotice(`${t('files.downloaded')} ${data.name || entry.name}`)
+        } catch (error) {
+          showNotice(error.message, 'error')
+        }
+      }
+
+      async function runUploads(files, start = 0, overwrite = false) {
+        let uploaded = 0
+        for (let index = start; index < files.length; index += 1) {
+          const file = files[index]
+          setUploading({ total: files.length, index, name: file.name, busy: true, conflict: null })
+          try {
+            if (file.size > FILE_MAX_TRANSFER) {
+              showNotice(`${t('files.tooBigLocal')}: ${file.name}`, 'error')
+              continue
+            }
+            const content = await fileToBase64(file)
+            await api('file-upload', { id: server.id, dir: dir.path, name: file.name, content, overwrite })
+            uploaded += 1
+          } catch (error) {
+            if (!overwrite && /已存在|exists/i.test(error.message)) {
+              setUploading({ total: files.length, index, name: file.name, busy: false, conflict: { files, index } })
+              return
+            }
+            showNotice(`${file.name}: ${error.message}`, 'error')
+          }
+        }
+        setUploading(null)
+        if (uploaded > 0) {
+          showNotice(`${t('files.uploaded')} ${uploaded} ${t('files.items')}`)
+          void loadTo(dir.path)
+        }
+      }
+
+      async function resolveUploadConflict(overwrite) {
+        const pending = uploading?.conflict
+        if (!pending) return
+        const file = pending.files[pending.index]
+        setUploading(null)
+        if (overwrite) {
+          try {
+            const content = await fileToBase64(file)
+            await api('file-upload', { id: server.id, dir: dir.path, name: file.name, content, overwrite: true })
+          } catch (error) {
+            showNotice(`${file.name}: ${error.message}`, 'error')
+          }
+        }
+        void runUploads(pending.files, pending.index + 1, false)
+      }
+
+      async function submitPrompt() {
+        if (!prompt) return
+        const value = prompt.value.trim()
+        if (!value) return
+        setPrompt((current) => (current ? { ...current, busy: true, error: null } : current))
+        try {
+          if (prompt.kind === 'mkdir') {
+            await api('file-mkdir', { id: server.id, dir: dir.path, name: value })
+            showNotice(t('files.created'))
+          } else {
+            await api('file-rename', { id: server.id, path: prompt.entry.path, name: value })
+            showNotice(t('files.renamed'))
+          }
+          setPrompt(null)
+          void loadTo(dir.path)
+        } catch (error) {
+          setPrompt((current) => (current ? { ...current, busy: false, error: error.message } : current))
+        }
+      }
+
+      async function submitDelete() {
+        if (!removing) return
+        setRemoving((current) => (current ? { ...current, busy: true, error: null } : current))
+        try {
+          await api('file-delete', { id: server.id, path: removing.entry.path, recursive: Boolean(removing.recursive) })
+          setRemoving(null)
+          showNotice(t('files.deleted'))
+          void loadTo(dir.path)
+        } catch (error) {
+          setRemoving((current) => (current ? { ...current, busy: false, error: error.message } : current))
+        }
+      }
+
+      const entries = dir.data?.entries ?? []
+      const filtered = useMemo(() => {
+        const value = query.trim().toLowerCase()
+        if (!value) return entries
+        return entries.filter((entry) => entry.name.toLowerCase().includes(value))
+      }, [entries, query])
+
+      const crumbs = useMemo(() => {
+        const value = dir.data?.path ?? ''
+        if (!value) return []
+        const items = [{ label: '/', path: '/' }]
+        let acc = ''
+        for (const part of value.split('/').filter(Boolean)) {
+          acc += `/${part}`
+          items.push({ label: part, path: acc })
+        }
+        return items
+      }, [dir.data])
+
+      const rowOf = (entry) => {
+        const isDir = entry.type === 'dir' || entry.linkType === 'dir'
+        const broken = entry.linkType === 'broken'
+        return h('tr', { key: entry.path },
+          h('td', null,
+            h('div', { className: 'sc-file-name' },
+              h('span', { className: `sc-file-icon${isDir ? ' is-dir' : ''}` }, h(Icon, { name: isDir ? 'folder' : 'file', size: 15 })),
+              h('button',
+                {
+                  className: 'sc-link',
+                  title: entry.target ? `${entry.path} → ${entry.target}` : entry.path,
+                  onClick: () => (isDir && !broken ? navigate(entry.path) : void openFile(entry)),
+                },
+                entry.name,
+              ),
+              entry.type === 'symlink' ? h('span', { className: 'sc-muted', style: { fontSize: 10.5 } }, `→ ${entry.target || '?'}`) : null,
+              broken ? h(Pill, { tone: 'error' }, t('files.brokenLink')) : null,
+            ),
+          ),
+          h('td', { className: 'sc-mono', style: { textAlign: 'right' } }, isDir ? '—' : formatBytes(entry.size)),
+          h('td', { className: 'sc-muted sc-mono', style: { fontSize: 11 } }, formatFileTime(entry.mtime)),
+          h('td', { className: 'sc-mono', style: { fontSize: 11 } }, entry.mode || '—'),
+          h('td', null,
+            h('div', { className: 'sc-file-actions' },
+              isDir ? null : h('button', { className: 'sc-btn ghost sc-iconbtn', title: t('files.download'), 'aria-label': `${t('files.download')} ${entry.name}`, onClick: () => void downloadEntry(entry) }, h(Icon, { name: 'download', size: 14 })),
+              h('button', { className: 'sc-btn ghost sc-iconbtn', title: t('files.rename'), 'aria-label': `${t('files.rename')} ${entry.name}`, onClick: () => setPrompt({ kind: 'rename', value: entry.name, entry, busy: false, error: null }) }, h(Icon, { name: 'edit', size: 14 })),
+              h('button', { className: 'sc-btn ghost sc-iconbtn danger', title: t('files.delete'), 'aria-label': `${t('files.delete')} ${entry.name}`, onClick: () => setRemoving({ entry, recursive: isDir, busy: false, error: null }) }, h(Icon, { name: 'trash', size: 14 })),
+            ),
+          ),
+        )
+      }
+
+      const body = dir.loading && !dir.data
+        ? h('div', { className: 'sc-inner' },
+            h('div', { className: 'sc-hint' }, t('common.loading')),
+            h('div', { className: 'sc-skeleton', style: { height: 44 } }),
+            h('div', { className: 'sc-skeleton', style: { height: 280, marginTop: 8 } }),
+          )
+        : dir.error && !dir.data
+          ? h('div', { className: 'sc-inner' }, h(ErrorBox, { message: `${t('files.loadFailed')}: ${dir.error}`, onRetry: () => loadTo(dir.path), retryLabel: t('common.retry') }))
+          : h('div', { className: 'sc-inner' },
+              h('div', { className: 'sc-toolbar', style: { marginBottom: 8 } },
+                h('div', { style: { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' } },
+                  h('button', { className: 'sc-btn', disabled: !dir.data?.parent, onClick: () => navigate(dir.data?.parent ?? '/') }, h(Icon, { name: 'arrowUp', size: 14 }), t('files.up')),
+                  h('button', { className: 'sc-btn', onClick: () => navigate(dir.data?.home ?? '/') }, h(Icon, { name: 'home', size: 14 }), t('files.home')),
+                  h('button', { className: 'sc-btn', onClick: () => void loadTo(dir.path) }, h(Icon, { name: 'refresh', size: 14 }), t('common.refresh')),
+                ),
+                h('div', { className: 'sc-spacer' }),
+                h('button', { className: 'sc-btn', onClick: () => setPrompt({ kind: 'mkdir', value: '', busy: false, error: null }) }, h(Icon, { name: 'folder', size: 14 }), t('files.newFolder')),
+                h('button', { className: 'sc-btn primary', onClick: () => inputRef.current?.click() }, h(Icon, { name: 'upload', size: 14 }), t('files.upload')),
+              ),
+              h('div', { className: 'sc-breadcrumb', 'aria-label': t('files.workspaceNote') },
+                crumbs.map((crumb, index) =>
+                  h(React.Fragment, { key: crumb.path },
+                    index > 0 ? h('span', { className: 'sc-crumb-sep' }, '/') : null,
+                    h('button', {
+                      className: `sc-crumb${index === crumbs.length - 1 ? ' is-current' : ''}`,
+                      onClick: () => navigate(crumb.path),
+                      title: crumb.path,
+                    }, crumb.label),
+                  ),
+                ),
+              ),
+              h('div', { className: 'sc-toolbar', style: { marginTop: 6 } },
+                h('div', { style: { position: 'relative', flex: 1, minWidth: 200 } },
+                  h('input', {
+                    className: 'sc-input',
+                    style: { paddingLeft: 30 },
+                    placeholder: t('files.searchPlaceholder'),
+                    'aria-label': t('files.searchPlaceholder'),
+                    value: query,
+                    onChange: (event) => setQuery(event.target.value),
+                  }),
+                  h('span', { style: { position: 'absolute', left: 10, top: 10, color: 'var(--dsw-alias-label-secondary)', pointerEvents: 'none' } }, h(Icon, { name: 'search', size: 14 })),
+                ),
+                h('span', { className: 'sc-muted' }, `${filtered.length} / ${entries.length} ${t('files.items')}`),
+              ),
+              uploading?.busy
+                ? h('div', { className: 'sc-hint' }, `${t('files.uploading')} ${uploading.index + 1}/${uploading.total} · ${uploading.name}`)
+                : null,
+              dir.error ? h(ErrorBox, { message: dir.error, onRetry: () => loadTo(dir.path), retryLabel: t('common.retry') }) : null,
+              h(Card, {
+                right: h('span', { className: 'sc-muted' }, dir.data?.path ?? ''),
+                style: { marginTop: 8 },
+              },
+                h('div', { className: 'sc-table-wrap', style: { border: 0, maxHeight: 'calc(100vh - 360px)' } },
+                  h('table', { className: 'sc-table' },
+                    h('thead', null, h('tr', null,
+                      h('th', null, t('files.name')),
+                      h('th', { style: { width: 120, textAlign: 'right' } }, t('files.size')),
+                      h('th', { style: { width: 150 } }, t('files.modified')),
+                      h('th', { style: { width: 80 } }, t('files.mode')),
+                      h('th', { style: { width: 120, textAlign: 'right' } }, t('files.actions')),
+                    )),
+                    h('tbody', null,
+                      filtered.length === 0
+                        ? h('tr', null, h('td', { colSpan: 5 },
+                            h(Empty, {
+                              icon: query.trim() ? 'search' : 'folder',
+                              title: query.trim() ? t('files.noMatch') : t('files.empty'),
+                              hint: query.trim() ? undefined : t('files.emptyHint'),
+                            }),
+                          ))
+                        : filtered.map(rowOf),
+                    ),
+                  ),
+                ),
+              ),
+              h('div', { className: 'sc-drop' + (dragOver ? ' is-over' : '') },
+                dragOver ? t('files.dropHere') : `${t('files.uploadHint')} · ${t('files.workspaceNote')}`,
+              ),
+              h('input', {
+                ref: inputRef,
+                type: 'file',
+                multiple: true,
+                style: { display: 'none' },
+                onChange: (event) => {
+                  const files = event.target.files
+                  event.target.value = ''
+                  if (files?.length) void runUploads(Array.from(files))
+                },
+              }),
+            )
+
+      return h(React.Fragment, null,
+        h('div',
+          {
+            onDragOver: (event) => {
+              event.preventDefault()
+              if (!dragOver) setDragOver(true)
+            },
+            onDragLeave: () => setDragOver(false),
+            onDrop: (event) => {
+              event.preventDefault()
+              setDragOver(false)
+              const files = event.dataTransfer?.files
+              if (files?.length) void runUploads(Array.from(files))
+            },
+          },
+          body,
+        ),
+        editor ? h(Modal, {
+          title: `${t('files.editorTitle')} · ${editor.name}`,
+          wide: true,
+          onClose: closeEditor,
+          closeLabel: t('common.close'),
+          children: h('div', { className: 'sc-editor' },
+            h('div', { className: 'sc-editor-meta' },
+              h('span', null, editor.path),
+              h('span', null, formatBytes(editor.size)),
+              h('span', null, editor.mode || '—'),
+              h('span', null, formatFileTime(editor.mtime)),
+              editor.dirty ? h('span', { className: 'sc-editor-warn' }, t('files.unsaved')) : null,
+            ),
+            editor.loading
+              ? h('div', { className: 'sc-hint' }, t('common.loading'))
+              : editor.error
+                ? h(ErrorBox, { message: editor.error })
+                : editor.binary || editor.tooLarge
+                  ? h(Empty, {
+                      icon: 'file',
+                      title: editor.binary ? t('files.binaryTitle') : t('files.tooLarge'),
+                      hint: editor.binary ? t('files.binaryHint') : undefined,
+                      action: h('button', { className: 'sc-btn', onClick: () => void downloadEntry({ path: editor.path, name: editor.name }) }, h(Icon, { name: 'download', size: 14 }), t('files.download')),
+                    })
+                  : h('textarea', {
+                      value: editor.text,
+                      spellCheck: false,
+                      'aria-label': editor.name,
+                      onChange: (event) => {
+                        const value = event.target.value
+                        setEditor((current) => (current ? { ...current, text: value, dirty: value !== current.original } : current))
+                      },
+                      onKeyDown: (event) => {
+                        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+                          event.preventDefault()
+                          void saveEditor(false)
+                        }
+                      },
+                    }),
+            editor.conflict ? h('div', { className: 'sc-editor-warn' },
+              h(Icon, { name: 'alert', size: 14 }),
+              h('span', null, t('files.conflict')),
+              h('button', { className: 'sc-btn', onClick: () => void saveEditor(true) }, t('files.overwrite')),
+              h('button', { className: 'sc-btn', onClick: () => void openFile({ path: editor.path, name: editor.name }) }, t('files.reload')),
+            ) : null,
+          ),
+          footer: editor.confirmClose
+            ? h(React.Fragment, null,
+                h('span', { className: 'sc-muted', style: { marginRight: 'auto' } }, t('files.closeTitle')),
+                h('button', { className: 'sc-btn', onClick: () => setEditor((current) => (current ? { ...current, confirmClose: false } : current)) }, t('files.keepEditing')),
+                h('button', { className: 'sc-btn danger', onClick: () => setEditor(null) }, t('files.discard')),
+              )
+            : h(React.Fragment, null,
+                h('button', { className: 'sc-btn', onClick: closeEditor }, t('common.cancel')),
+                h('button', {
+                  className: 'sc-btn primary',
+                  disabled: editor.loading || editor.saving || editor.binary || editor.tooLarge,
+                  onClick: () => void saveEditor(false),
+                }, h(Icon, { name: 'check', size: 14 }), editor.saving ? t('common.loading') : t('common.save')),
+              ),
+        }) : null,
+        prompt ? h(Modal, {
+          title: prompt.kind === 'mkdir' ? t('files.newFolderTitle') : t('files.renameTitle'),
+          onClose: () => setPrompt(null),
+          closeLabel: t('common.close'),
+          children: h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
+            prompt.error ? h(ErrorBox, { message: prompt.error }) : null,
+            h('input', {
+              className: 'sc-input',
+              autoFocus: true,
+              value: prompt.value,
+              placeholder: prompt.kind === 'mkdir' ? t('files.newFolderPlaceholder') : t('files.renamePlaceholder'),
+              onChange: (event) => setPrompt((current) => (current ? { ...current, value: event.target.value } : current)),
+              onKeyDown: (event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  void submitPrompt()
+                }
+              },
+            }),
+            prompt.kind === 'rename' ? h('div', { className: 'sc-hint', style: { fontFamily: 'ui-monospace,Consolas,monospace' } }, prompt.entry?.path) : null,
+          ),
+          footer: h(React.Fragment, null,
+            h('button', { className: 'sc-btn', onClick: () => setPrompt(null) }, t('common.cancel')),
+            h('button', { className: 'sc-btn primary', disabled: prompt.busy || !prompt.value.trim(), onClick: () => void submitPrompt() },
+              prompt.busy ? t('common.loading') : t('common.save')),
+          ),
+        }) : null,
+        removing ? h(Modal, {
+          title: t('files.deleteTitle'),
+          onClose: () => setRemoving(null),
+          closeLabel: t('common.close'),
+          children: h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
+            removing.error ? h(ErrorBox, { message: removing.error }) : null,
+            h('div', null, h('strong', null, removing.entry.name)),
+            h('div', { className: 'sc-hint' }, removing.entry.path),
+            h('div', { className: 'sc-hint' }, t('files.deleteHint')),
+            (removing.entry.type === 'dir' || removing.entry.linkType === 'dir')
+              ? h('label', { style: { display: 'flex', gap: 8, alignItems: 'center', fontSize: 12 } },
+                  h('input', {
+                    type: 'checkbox',
+                    checked: Boolean(removing.recursive),
+                    onChange: (event) => setRemoving((current) => (current ? { ...current, recursive: event.target.checked } : current)),
+                  }),
+                  t('files.deleteRecursive'),
+                )
+              : null,
+          ),
+          footer: h(React.Fragment, null,
+            h('button', { className: 'sc-btn', onClick: () => setRemoving(null) }, t('common.cancel')),
+            h('button', { className: 'sc-btn danger', disabled: removing.busy, onClick: () => void submitDelete() },
+              removing.busy ? t('common.loading') : t('common.delete')),
+          ),
+        }) : null,
+        uploading?.conflict ? h(Modal, {
+          title: t('files.overwriteTitle'),
+          onClose: () => void resolveUploadConflict(false),
+          closeLabel: t('common.close'),
+          children: h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
+            h('div', null, uploading.name),
+            h('div', { className: 'sc-hint' }, t('files.overwriteMessage')),
+          ),
+          footer: h(React.Fragment, null,
+            h('button', { className: 'sc-btn', onClick: () => void resolveUploadConflict(false) }, t('files.skip')),
+            h('button', { className: 'sc-btn primary', onClick: () => void resolveUploadConflict(true) }, t('files.overwrite')),
+          ),
+        }) : null,
+        notice,
       )
     }
 
@@ -4192,6 +4892,7 @@ window.__ModuleLoader__.load({
         ['overview', 'activity'],
         ['kubernetes', 'grid'],
         ['docker', 'docker'],
+        ['files', 'folder'],
         ['services', 'server'],
         ['qps', 'activity'],
         ['logs', 'logs'],
@@ -4362,6 +5063,8 @@ window.__ModuleLoader__.load({
                       ? h(KubernetesTab, { key: `${selected.id}:${selected.revision ?? 0}`, t, server: selected, tick })
                       : tab === 'docker'
                         ? h(DockerTab, { key: `${selected.id}:${selected.revision ?? 0}`, t, server: selected, tick })
+                        : tab === 'files'
+                          ? h(FilesTab, { key: `${selected.id}:${selected.revision ?? 0}`, t, server: selected, tick })
                         : tab === 'services'
                         ? h(ServicesTab, { key: `${selected.id}:${selected.revision ?? 0}`, t, server: selected, tick, onOpenLogs: (unit) => { setLogUnit(unit); setTab('logs') } })
                         : tab === 'qps'

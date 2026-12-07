@@ -2,9 +2,9 @@
 
 # Server Console · server-console
 
-A server inspection panel for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): SSH inspection, systemd, Kubernetes, Docker, QPS, error logs, and a DSH Agent conversation bound to the selected server — all inside one sidebar panel.
+A server inspection panel for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): SSH inspection, systemd, Kubernetes, Docker, a remote file manager, QPS, error logs, and a DSH Agent conversation bound to the selected server — all inside one sidebar panel.
 
-**Every remote command is read-only** — nothing is started, stopped, restarted, deleted or modified on your hosts.
+**Inspection is read-only** — nothing is started, stopped, restarted or deleted. The file manager reads and writes over SFTP with the same rights as your SSH user, and only touches the server when you act in that tab.
 
 ![Overview](docs/screenshots/overview.png)
 
@@ -16,6 +16,7 @@ A server inspection panel for [DeepSeek Harness](https://github.com/deepseek-ai/
 | Overview | CPU usage split into user/system/iowait, memory and swap, disk mounts, network throughput, load, uptime, top CPU processes; a CPU trend chart with per-sample timestamps on hover |
 | Kubernetes | Reads kubeconfig automatically; nodes (state, roles, version, internal IP, pod count, CPU/memory usage) and namespaces (pod state counts); click a namespace for its pod list with detail and logs |
 | Docker | Engine version, host OS, storage driver; running/paused/stopped container counts and image count; container list with image, state, CPU, memory, network I/O, ports and PIDs, searchable, with inline container logs; disk usage on demand |
+| Files | Browse remote directories with a breadcrumb and name filter; view and edit text files (Ctrl+S, stale-file detection), download, upload (multiple files and drag-and-drop), create folders, rename, delete (folders need recursive confirmation). Transport is plain SFTP, so nothing has to be installed on the host |
 | Services | All systemd units with running/failed/inactive totals; search by name or description; detail view with main process, memory, tasks, start time, unit file and recent logs |
 | QPS | Detects an Nginx access log or Kubernetes API server metrics, or uses a per-connection read-only command that prints a counter; samples every 5 seconds while the tab is open and draws a line chart |
 | Error logs | System error-priority journal, one systemd service, or the Nginx error log; line count, keyword filter and auto refresh |
@@ -56,6 +57,19 @@ Engine info, four counters, and a searchable container table.
 - Inventory and usage are two requests: the list arrives in ~1.6s, CPU/memory follow (measured with 92 containers)
 - `docker system df` runs only when you press "Check disk usage", so refreshes stay fast
 - Stopped containers have no stats, so their CPU/memory cells show `—`
+
+### Files
+
+A file manager for the remote host, over SFTP — no agent or extra daemon to install.
+
+![Files](docs/screenshots/files.png)
+
+- Breadcrumb navigation, parent directory, home directory; no page reload when you move around
+- Text files open in an editor and save with `Ctrl/⌘+S`; if the file changed on the server after you opened it, you choose between overwriting and reloading instead of silently clobbering it
+- Uploads accept multiple files and drag-and-drop; same-name files ask before overwriting. Downloads go through your browser's normal download path
+- New folder, rename and delete (folders require the recursive checkbox) all confirm first
+- 32 MB per upload or download, 2 MB for the inline viewer; binary files are download-only
+- Errors are mapped to causes — permission denied, directory not empty, disk full — instead of a generic failure
 
 ### Services and logs
 
@@ -119,6 +133,8 @@ The host registers one read-only tool, `server_console`, which the agent can cal
 | `kubernetes-pod-logs` | Recent logs of one pod | `server`, `namespace`, `pod`, `lines` |
 | `docker` | Container inventory and resource usage | `server` |
 | `docker-logs` | Recent logs of one container | `server`, `container`, `lines` |
+| `files` | List a remote directory | `server`, `path` |
+| `file-read` | Read a remote text file | `server`, `path` |
 | `logs` | System / service / Nginx error logs | `server`, `source`, `unit`, `lines` |
 
 ## HTTP routes
@@ -134,6 +150,8 @@ The host registers them through DSH's `connection.fetch` under `/api/server-cons
 | GET | `/overview` `/services` `/service` `/qps` | Host and service inspection |
 | GET | `/kubernetes` `/kube-pod-logs` | Kubernetes reads |
 | GET | `/docker` `/docker-usage` `/docker-disk` `/docker-logs` | Docker reads |
+| GET | `/files` `/file` `/file-download` | Directory listing, file read, download |
+| POST | `/file-save` `/file-upload` `/file-mkdir` `/file-rename` `/file-delete` | Write, upload, create, rename, delete |
 | GET | `/logs` | Log reads |
 
 ## Data and security
@@ -141,7 +159,9 @@ The host registers them through DSH's `connection.fetch` under `/api/server-cons
 - Passwords, private keys and passphrases are encrypted with AES-256-GCM in `$DSH_HOME/storages/server-console/secrets.json`; the key is `secret.key` in the same directory.
 - Connection metadata lives in `connections.json` in the same directory, without plaintext secrets.
 - The key sits next to the data, so security rests on the operating system's file permissions — keep the DSH home directory readable only by your account.
-- The panel only runs a fixed set of read-only commands: `/proc`, `df`, `ps`, `systemctl show/list-units`, `journalctl`, `tail`, `wc`, `kubectl get`/`logs`, `docker info/version/ps/stats/system df/logs`. The only mutating command is a QPS command you configure yourself.
+- The inspection tabs only run a fixed set of read-only commands: `/proc`, `df`, `ps`, `systemctl show/list-units`, `journalctl`, `tail`, `wc`, `kubectl get`/`logs`, `docker info/version/ps/stats/system df/logs`. The only mutating command is a QPS command you configure yourself.
+- The file tab reads and writes over SFTP as your SSH user, so it can do exactly what that account can do by hand: no sudo escalation, no extra `chown`/`chmod` powers, and the server rejects anything the account may not touch.
+- File writes require the request marker and a DSH-authorized connection. On the agent side only `files` (list) and `file-read` are exposed, so a conversation cannot modify files through the tool.
 - Kubernetes and Docker are view-only: no delete, restart, scale or exec.
 - Host routes accept only same-origin calls that carry the request marker and pass DSH's connection authorization; cross-site requests cannot set that header.
 - Agent conversations are real DSH sessions running in the plugin's own workspace (`$DSH_HOME/storages/server-console/workspace`), grouped together in the DSH sidebar.
@@ -155,6 +175,7 @@ lib/
   store.js          Connection and secret storage (AES-256-GCM)
   ssh.js            ssh2 connection pool, command execution, error mapping
   collect.js        Host / systemd / Kubernetes / Docker / QPS / log collection
+  files.js          SFTP file operations: list, read/write, create, rename, delete, transfer
   routes.js         /api/server-console/* routes
   tool.js           server_console tool definition
 client.js           Client panel (React, single-file bundle with styles and i18n)
@@ -185,9 +206,13 @@ python docs/screenshots/make_shots.py   # regenerate the README images
 - The Docker tab needs `docker` on the host and a user that can open `/var/run/docker.sock`; `docker stats` only covers running containers.
 - QPS assumes a monotonically increasing counter; log rotation or a counter reset shows 0 for that sample.
 - Host metrics are sampled: CPU and network come from two `/proc` reads about 400ms apart.
+- The file tab caps uploads and downloads at 32 MB and the inline viewer at 2 MB; images, PDFs and archives are download-only.
+- The editor does not merge: it compares mtimes on save and asks you to overwrite or reload when the file moved on.
+- File operations need the SSH user to have the matching rights on that path; read-only directories and root-owned files report permission denied.
 
 ## Changelog
 
+- **1.3.0** — File manager tab: directory browsing, text editing with stale-file detection, download, upload (multi-select and drag-and-drop), create folder, rename, delete; `server_console` gains `files` / `file-read`; eight new file routes.
 - **1.2.0** — Docker panel (container inventory, progressive usage loading, on-demand disk usage, container logs); `server_console` gains `docker` / `docker-logs`; sessions moved into a dedicated workspace; scrollbar visibility fixed; the agent column renders `ask_user_question` cards.
 - **1.1.0** — Kubernetes panel, QPS, error logs, agent chat and permission picker.
 
