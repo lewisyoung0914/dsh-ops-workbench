@@ -13,6 +13,7 @@ window.__ModuleLoader__.load({
       'rail.emptyHint': '添加一台服务器，查看状态、Kubernetes、Docker、服务、QPS 和错误日志。',
       'rail.add': '添加服务器',
       'rail.collapse': '收起服务器列表',
+      'rail.label': '服务器',
       'rail.expand': '展开服务器列表',
       'rail.resizeWidth': '调整服务器列表宽度',
       'agent.resizeWidth': '调整 Agent 对话宽度',
@@ -415,6 +416,7 @@ window.__ModuleLoader__.load({
       'rail.emptyHint': 'Add a server to inspect health, Kubernetes, Docker, services, QPS, and error logs.',
       'rail.add': 'Add server',
       'rail.collapse': 'Collapse server list',
+      'rail.label': 'Servers',
       'rail.expand': 'Expand server list',
       'rail.resizeWidth': 'Resize server list',
       'agent.resizeWidth': 'Resize Agent chat',
@@ -1205,6 +1207,8 @@ window.__ModuleLoader__.load({
       .sc-main.is-collapsed > :not(.sc-main-restore){display:none}
       .sc-main.is-collapsed .sc-main-restore{display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:14px;width:100%}
       .sc-main-restore-label{writing-mode:vertical-rl;font-size:10.5px;letter-spacing:.22em;color:var(--dsw-alias-label-secondary);user-select:none}
+      .sc-rail-restore{width:46px;flex:0 0 46px;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:14px;border-right:1px solid var(--dsw-alias-border-l1);background:var(--dsw-specific-sidebar-fill)}
+      .sc-rail-restore-label{writing-mode:vertical-rl;font-size:10.5px;letter-spacing:.22em;color:var(--dsw-alias-label-secondary);user-select:none}
       @media(max-width:1180px){.sc-agent{width:300px;flex-basis:300px}}
       @media(max-width:980px){.sc-grid,.sc-grid-3{grid-template-columns:1fr}.sc-rail{width:220px;flex-basis:220px}.sc-statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
       @media(max-width:900px){.sc-agent,.sc-splitter-agent{display:none}}
@@ -5465,6 +5469,17 @@ window.__ModuleLoader__.load({
               onKeyDown: (event) => nudgeResize(event, 'agent'),
             })
           : null,
+        railCollapsed
+          ? h('div', { className: 'sc-rail-restore' },
+              h('button', {
+                className: 'sc-btn sc-iconbtn',
+                onClick: () => setRailCollapsed(false),
+                title: t('rail.expand'),
+                'aria-label': t('rail.expand'),
+              }, h(Icon, { name: 'chevron', size: 14 })),
+              h('div', { className: 'sc-rail-restore-label' }, t('rail.label')),
+            )
+          : null,
         h(
           'aside',
           { className: `sc-rail${railCollapsed ? ' is-collapsed' : ''}`, style: { width: `${railWidth}px`, flexBasis: `${railWidth}px` } },
@@ -5605,9 +5620,6 @@ window.__ModuleLoader__.load({
                     h(
                       'div',
                       { className: 'sc-head-title' },
-                      railCollapsed
-                        ? h('button', { className: 'sc-btn sc-iconbtn', onClick: () => setRailCollapsed(false), title: t('rail.expand'), 'aria-label': t('rail.expand') }, h(Icon, { name: 'expand', size: 15 }))
-                        : null,
                       h('div', { style: { minWidth: 0 } },
                         h('div', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
                           h('h1', { className: 'sc-title' }, selected.name),
