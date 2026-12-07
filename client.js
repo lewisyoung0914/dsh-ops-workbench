@@ -1122,9 +1122,14 @@ window.__ModuleLoader__.load({
       .sc-file-toast.error{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 35%,transparent);color:var(--dsw-alias-state-error-primary)}
       .sc-files-col{display:flex;flex-direction:column;min-width:0;flex:0 0 auto;border-right:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);min-height:0}
       .sc-files-pane{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-      .sc-files-compact{display:flex;flex-direction:column;gap:6px;min-height:0;height:100%;padding:8px 10px 0;max-width:none;margin:0}
-      .sc-files-compact .sc-card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;margin-top:0}
-      .sc-files-compact .sc-table-wrap{flex:1 1 auto;min-height:0;max-height:none}
+      .sc-files-pane > .sc-files-drag{flex:1 1 0;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+      .sc-files-compact{display:flex;flex-direction:column;gap:6px;min-height:0;flex:1 1 0;height:100%;overflow:hidden;padding:8px 10px 0;max-width:none;margin:0}
+      .sc-files-compact .sc-card{flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin-top:0;overflow:hidden}
+      .sc-files-compact .sc-table-wrap{flex:1 1 0;min-height:0;max-height:none}
+      .sc-files-compact .sc-table-wrap::-webkit-scrollbar{width:10px;height:10px}
+      .sc-files-compact .sc-table-wrap::-webkit-scrollbar-track{background:var(--dsw-alias-bg-layer-2);border-radius:6px}
+      .sc-files-compact .sc-table-wrap::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 45%,transparent);border-radius:6px}
+      .sc-files-compact .sc-table-wrap::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 65%,transparent)}
       .sc-files-compact .sc-table{table-layout:fixed}
       .sc-files-compact .sc-link{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .sc-files-compact .sc-table td,.sc-files-compact .sc-table th{padding:6px 8px}
@@ -3053,6 +3058,7 @@ window.__ModuleLoader__.load({
       return h(React.Fragment, null,
         h('div',
           {
+            className: 'sc-files-drag',
             onDragOver: (event) => {
               event.preventDefault()
               if (!dragOver) setDragOver(true)
