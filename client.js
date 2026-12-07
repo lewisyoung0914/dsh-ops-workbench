@@ -1140,7 +1140,8 @@ window.__ModuleLoader__.load({
       .sc-files-pane{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
       .sc-files-pane > .sc-files-drag{flex:1 1 0;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
       .sc-files-split{position:relative;display:flex;flex-direction:row;align-items:stretch;height:100%;min-height:0;min-width:0;overflow:hidden}
-      .sc-files-list{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;flex:0 1 auto;max-width:55%}
+      .sc-files-list{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;flex:1 1 auto}
+      .sc-files-split.has-editor .sc-files-list{flex:0 1 auto;max-width:55%}
       .sc-scroll-list{max-height:260px;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:0;padding-right:4px}
       .sc-scroll-list.is-expanded{max-height:none}
       .sc-scroll-table{max-height:260px;overflow-y:auto}
@@ -3325,10 +3326,10 @@ window.__ModuleLoader__.load({
               if (files?.length) void runUploads(Array.from(files))
             },
           },
-          h('div', { className: 'sc-files-split' },
+          h('div', { className: `sc-files-split${tabs.length ? ' has-editor' : ''}` },
             h('div', {
               className: 'sc-files-list',
-              style: tabs.length ? { width: `${listWidth}px`, flex: '0 1 auto', minWidth: 160, maxWidth: '55%' } : undefined,
+              style: tabs.length ? { width: `${listWidth}px`, minWidth: 160 } : undefined,
             }, listPane),
             tabs.length
               ? h('div', {
