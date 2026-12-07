@@ -1174,8 +1174,11 @@ window.__ModuleLoader__.load({
       .sc-file-scroll{flex:1 1 0;min-height:0;overflow:auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
       .sc-file-image{flex:1 1 0;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:10px;background:repeating-conic-gradient(rgba(0,0,0,0) 0% 25%,#f4f5f7 0% 50%) 50%/16px 16px}
       .sc-file-image img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px}
-      .sc-file-textarea{flex:1 1 auto;min-height:120px;width:100%;resize:none;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;padding:8px 10px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.55;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);outline:none;tab-size:4;white-space:pre;overflow:auto}
-      .sc-file-textarea:focus{border-color:var(--dsw-alias-brand-primary)}
+      .sc-file-code{flex:1 1 auto;min-height:0;display:flex;align-items:stretch;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;overflow:hidden;background:var(--dsw-alias-bg-base)}
+      .sc-file-code:focus-within{border-color:var(--dsw-alias-brand-primary)}
+      .sc-file-gutter{flex:0 0 auto;min-width:40px;padding:8px 6px 8px 8px;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:18px;color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2);overflow:hidden;user-select:none}
+      .sc-file-lineno{height:18px;line-height:18px}
+      .sc-file-textarea{flex:1 1 auto;min-height:120px;min-width:0;resize:none;border:0;border-radius:0;padding:8px 10px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:18px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);outline:none;tab-size:4;white-space:pre;overflow:auto}
       .sc-file-foot{flex:none;display:flex;align-items:center;gap:8px;padding:5px 8px;border-top:1px solid var(--dsw-alias-border-l1);font-size:10.5px;color:var(--dsw-alias-label-secondary)}
       .sc-file-foot-meta{display:flex;align-items:center;gap:8px;min-width:0;flex:1;overflow:hidden;white-space:nowrap}
       .sc-file-foot-meta > span{overflow:hidden;text-overflow:ellipsis}
@@ -2803,6 +2806,8 @@ window.__ModuleLoader__.load({
       const busyRef = useRef(false)
       const lastTick = useRef(tick)
       const inputRef = useRef(null)
+      const gutterRef = useRef(null)
+      const codeRef = useRef(null)
       const loadingRef = useRef(new Set())
 
       const loadTo = useCallback(async (target) => {
@@ -2901,6 +2906,19 @@ window.__ModuleLoader__.load({
       }, [server.id, patchTab])
 
       const activeTab = tabs.find((tab) => tab.path === activePath) ?? null
+
+      const codeLines = useMemo(() => {
+        const text = activeTab?.text ?? ''
+        const count = text.split('\n').length
+        // A gutter with tens of thousands of nodes is worse than no gutter.
+        if (count > 4000) return []
+        return new Array(count).fill(0)
+      }, [activeTab?.text])
+
+      useEffect(() => {
+        if (gutterRef.current) gutterRef.current.scrollTop = 0
+        if (codeRef.current) codeRef.current.scrollTop = 0
+      }, [activePath])
 
       const closeTab = (path) => {
         const tab = tabs.find((item) => item.path === path)
@@ -3213,22 +3231,33 @@ window.__ModuleLoader__.load({
                         )
                       : null,
                     activeTab.error ? h(ErrorBox, { message: activeTab.error }) : null,
-                    h('textarea', {
-                      className: 'sc-file-textarea',
-                      value: activeTab.text,
-                      spellCheck: false,
-                      'aria-label': activeTab.name,
-                      onChange: (event) => {
-                        const value = event.target.value
-                        patchTab(activeTab.path, (tab) => ({ text: value, dirty: value !== tab.original }))
-                      },
-                      onKeyDown: (event) => {
-                        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-                          event.preventDefault()
-                          void saveTab(activeTab.path, false)
-                        }
-                      },
-                    }),
+                    h('div', { className: 'sc-file-code' },
+                      h('div', { className: 'sc-file-gutter', ref: gutterRef, 'aria-hidden': 'true' },
+                        codeLines.map((_, index) => h('div', { key: index, className: 'sc-file-lineno' }, index + 1)),
+                      ),
+                      h('textarea', {
+                        className: 'sc-file-textarea',
+                        ref: codeRef,
+                        value: activeTab.text,
+                        spellCheck: false,
+                        wrap: 'off',
+                        'aria-label': activeTab.name,
+                        onChange: (event) => {
+                          const value = event.target.value
+                          patchTab(activeTab.path, (tab) => ({ text: value, dirty: value !== tab.original }))
+                        },
+                        onScroll: (event) => {
+                          const gutter = gutterRef.current
+                          if (gutter) gutter.scrollTop = event.currentTarget.scrollTop
+                        },
+                        onKeyDown: (event) => {
+                          if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+                            event.preventDefault()
+                            void saveTab(activeTab.path, false)
+                          }
+                        },
+                      }),
+                    ),
                   )
 
       const editorPane = h('div', { className: 'sc-file-editor' },

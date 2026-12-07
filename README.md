@@ -72,7 +72,7 @@ Opening a file no longer pops a dialog: the folder pane narrows to the left and 
 ![Editor](docs/screenshots/files-edit.png)
 
 - Tabs inside the panel: several files open at once, each tab showing its name, an unsaved dot and a close button; switching is a click, closing a dirty file asks first
-- Text edits happen in the tab and save with `Ctrl/⌘+S`; if the file changed on the server meanwhile you choose overwrite or reload instead of silently clobbering it
+- Text edits happen in the tab with a line-number gutter that scrolls in sync, and save with `Ctrl/⌘+S`; if the file changed on the server meanwhile you choose overwrite or reload instead of silently clobbering it
 - Images (png/jpg/gif/webp/bmp/ico/avif/svg) preview inline on a checkerboard background
 - The divider between the folder pane and the editor is draggable, and the width is remembered
 - Uploads accept multiple files and drag-and-drop; same-name files ask before overwriting. Downloads go through your browser's normal download path
