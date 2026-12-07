@@ -13,7 +13,6 @@ window.__ModuleLoader__.load({
       'rail.emptyHint': '添加一台服务器，查看状态、Kubernetes、Docker、服务、QPS 和错误日志。',
       'rail.add': '添加服务器',
       'rail.collapse': '收起服务器列表',
-      'rail.label': '服务器',
       'rail.expand': '展开服务器列表',
       'rail.resizeWidth': '调整服务器列表宽度',
       'agent.resizeWidth': '调整 Agent 对话宽度',
@@ -376,7 +375,6 @@ window.__ModuleLoader__.load({
       'files.resizeHeight': '调整终端高度',
       'main.collapse': '收起右侧面板',
       'main.expand': '展开右侧面板',
-      'main.label': '面板',
       'error.fileNotFound': '文件或目录不存在',
       'error.filePermission': '权限不足，当前 SSH 用户无法完成该操作',
       'error.fileExists': '目标已存在',
@@ -416,7 +414,6 @@ window.__ModuleLoader__.load({
       'rail.emptyHint': 'Add a server to inspect health, Kubernetes, Docker, services, QPS, and error logs.',
       'rail.add': 'Add server',
       'rail.collapse': 'Collapse server list',
-      'rail.label': 'Servers',
       'rail.expand': 'Expand server list',
       'rail.resizeWidth': 'Resize server list',
       'agent.resizeWidth': 'Resize Agent chat',
@@ -779,7 +776,6 @@ window.__ModuleLoader__.load({
       'files.resizeHeight': 'Resize the terminal',
       'main.collapse': 'Collapse the right panels',
       'main.expand': 'Expand the right panels',
-      'main.label': 'Panels',
       'error.fileNotFound': 'File or folder not found',
       'error.filePermission': 'Permission denied for the SSH user',
       'error.fileExists': 'Target already exists',
@@ -1202,13 +1198,15 @@ window.__ModuleLoader__.load({
       .sc-term-error{flex:none;padding:4px 9px;font-size:11px;color:#ff9a9a;border-top:1px solid #232833}
       .sc-term-hint{flex:none;padding:4px 9px;font-size:10px;color:#6f7b8d;border-top:1px solid #232833}
       @media(max-width:1320px){.sc-files-col,.sc-splitter-files{display:none}}
-      .sc-main-restore{display:none}
-      .sc-main.is-collapsed{width:46px;flex:0 0 46px;padding:0;overflow:hidden;border-left:1px solid var(--dsw-alias-border-l1);align-items:center}
-      .sc-main.is-collapsed > :not(.sc-main-restore){display:none}
-      .sc-main.is-collapsed .sc-main-restore{display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:14px;width:100%}
-      .sc-main-restore-label{writing-mode:vertical-rl;font-size:10.5px;letter-spacing:.22em;color:var(--dsw-alias-label-secondary);user-select:none}
-      .sc-rail-restore{width:46px;flex:0 0 46px;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:14px;border-right:1px solid var(--dsw-alias-border-l1);background:var(--dsw-specific-sidebar-fill)}
-      .sc-rail-restore-label{writing-mode:vertical-rl;font-size:10.5px;letter-spacing:.22em;color:var(--dsw-alias-label-secondary);user-select:none}
+      .sc-main.is-collapsed{position:relative;width:0;flex:0 0 0;padding:0;border:0;overflow:visible}
+      .sc-main.is-collapsed > :not(.sc-edge){display:none}
+      .sc-rail-edge{position:relative;width:0;flex:0 0 0;height:100%;overflow:visible}
+      .sc-edge{position:absolute;top:50%;transform:translateY(-50%);z-index:8;display:flex}
+      .sc-edge.is-left{left:0}
+      .sc-edge.is-right{right:0}
+      .sc-edge-handle{width:15px;height:56px;padding:0;border:0;border-radius:0 8px 8px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2);box-shadow:0 1px 6px rgba(15,23,42,.18)}
+      .sc-edge.is-right .sc-edge-handle{border-radius:8px 0 0 8px}
+      .sc-edge-handle:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2))}
       @media(max-width:1180px){.sc-agent{width:300px;flex-basis:300px}}
       @media(max-width:980px){.sc-grid,.sc-grid-3{grid-template-columns:1fr}.sc-rail{width:220px;flex-basis:220px}.sc-statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
       @media(max-width:900px){.sc-agent,.sc-splitter-agent{display:none}}
@@ -5470,14 +5468,15 @@ window.__ModuleLoader__.load({
             })
           : null,
         railCollapsed
-          ? h('div', { className: 'sc-rail-restore' },
-              h('button', {
-                className: 'sc-btn sc-iconbtn',
-                onClick: () => setRailCollapsed(false),
-                title: t('rail.expand'),
-                'aria-label': t('rail.expand'),
-              }, h(Icon, { name: 'chevron', size: 14 })),
-              h('div', { className: 'sc-rail-restore-label' }, t('rail.label')),
+          ? h('div', { className: 'sc-rail-edge' },
+              h('div', { className: 'sc-edge is-left' },
+                h('button', {
+                  className: 'sc-edge-handle',
+                  onClick: () => setRailCollapsed(false),
+                  title: t('rail.expand'),
+                  'aria-label': t('rail.expand'),
+                }, h(Icon, { name: 'chevron', size: 13 })),
+              ),
             )
           : null,
         h(
@@ -5579,14 +5578,13 @@ window.__ModuleLoader__.load({
         h(
           'main',
           { className: `sc-main${mainCollapsed ? ' is-collapsed' : ''}` },
-          h('div', { className: 'sc-main-restore' },
+          h('div', { className: 'sc-edge is-right' },
             h('button', {
-              className: 'sc-btn sc-iconbtn',
+              className: 'sc-edge-handle',
               onClick: () => setMainCollapsed(false),
               title: t('main.expand'),
               'aria-label': t('main.expand'),
-            }, h(Icon, { name: 'collapse', size: 15 })),
-            h('div', { className: 'sc-main-restore-label' }, t('main.label')),
+            }, h(Icon, { name: 'collapse', size: 13 })),
           ),
           h(
             'div',
