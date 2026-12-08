@@ -1213,6 +1213,9 @@ window.__ModuleLoader__.load({
       .sc-term-tab-x{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;opacity:.6;cursor:pointer}
       .sc-term-tab-x:hover{opacity:1;background:#2b3444}
       .sc-term-empty{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#6f7b8d;font-size:11px}
+      .sc-term-caret{background:#7ee2a8;color:#0b0e13;border-radius:1px;animation:sc-term-blink 1.05s steps(1) infinite}
+      @keyframes sc-term-blink{0%,55%{opacity:1}56%,100%{opacity:.18}}
+      .sc-term-wait{color:#6f7b8d}
       .sc-term-out{flex:1 1 auto;min-height:0;overflow:auto;margin:0;padding:6px 9px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;cursor:text;outline:none;tab-size:4}
       .sc-term-out:focus{box-shadow:inset 0 0 0 1px #2f6fed}
       .sc-term-error{flex:none;padding:4px 9px;font-size:11px;color:#ff9a9a;border-top:1px solid #232833}
@@ -2575,61 +2578,179 @@ window.__ModuleLoader__.load({
         .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
     }
 
+    const EMPTY_SCREEN = { lines: [''], row: 0, col: 0, pending: '' }
+
     /**
-     * Renders raw PTY output: keeps \n, applies \r as "back to column 0" and \b as
-     * "step back one", so readline's erase echo and progress bars look right.
+     * Parses one escape sequence starting at `index`. Returns null when the
+     * buffer ends in the middle of a sequence, so the caller can keep it for the
+     * next chunk.
      */
-    function renderTerminal(raw) {
-      const text = stripOutputEscapes(raw)
-      if (text.length > 240_000) return fallbackTerminal(text.slice(-240_000))
-      const lines = [[]]
-      let col = 0
-      const current = () => lines[lines.length - 1]
-      const put = (ch) => {
-        const line = current()
-        while (line.length < col) line.push(' ')
-        line[col] = ch
-        col += 1
+    function parseTerminalEscape(buffer, index) {
+      const kind = buffer[index + 1]
+      if (kind === undefined) return null
+      if (kind === ']') {
+        let cursor = index + 2
+        while (cursor < buffer.length) {
+          if (buffer[cursor] === '\u0007') return { next: cursor + 1, kind: 'skip', params: '' }
+          if (buffer[cursor] === '\u001b' && buffer[cursor + 1] === '\\') return { next: cursor + 2, kind: 'skip', params: '' }
+          cursor += 1
+        }
+        return null
       }
-      for (const ch of text) {
-        if (ch === '\n') {
-          lines.push([])
+      if (kind === '[') {
+        let cursor = index + 2
+        let params = ''
+        while (cursor < buffer.length && /[0-9;?]/.test(buffer[cursor])) {
+          params += buffer[cursor]
+          cursor += 1
+        }
+        if (cursor >= buffer.length) return null
+        const final = buffer[cursor]
+        if (!/[@-~]/.test(final)) return { next: cursor + 1, kind: 'skip', params }
+        return { next: cursor + 1, kind: final, params }
+      }
+      return { next: index + 2, kind: 'skip', params: '' }
+    }
+
+    function escapeCount(params, fallback) {
+      const value = Number.parseInt(params, 10)
+      return Number.isFinite(value) && value > 0 ? value : fallback
+    }
+
+    /**
+     * Applies raw PTY output to a screen model: `\r` returns to column 0, `\b`
+     * steps back, `\t` moves to the next tab stop, and the CSI sequences shells
+     * use while editing (erase line, cursor moves) are honoured instead of
+     * dropped. Writing over a column replaces the character, which is what makes
+     * readline's erase echo actually delete.
+     */
+    function feedTerminal(state, chunk) {
+      const screen = state ?? EMPTY_SCREEN
+      if (!chunk) return screen
+      const buffer = (screen.pending ?? '') + chunk
+      let lines = screen.lines.slice()
+      let row = screen.row
+      let col = screen.col
+      let line = lines[row] ?? ''
+
+      const commit = () => {
+        lines[row] = line
+      }
+
+      let index = 0
+      while (index < buffer.length) {
+        const char = buffer[index]
+
+        if (char === '\u001b') {
+          const escape = parseTerminalEscape(buffer, index)
+          if (!escape) {
+            commit()
+            return { lines, row, col, pending: buffer.slice(index) }
+          }
+          commit()
+          const params = escape.params
+          if (escape.kind === 'K') {
+            const mode = params === '' || params === '0' ? 0 : Number.parseInt(params, 10)
+            if (mode === 1) line = `${' '.repeat(Math.min(col, line.length))}${line.slice(col)}`
+            else if (mode === 2) line = ''
+            else line = line.slice(0, col)
+          } else if (escape.kind === 'J') {
+            const mode = params === '' ? 0 : Number.parseInt(params, 10)
+            if (mode === 2 || mode === 3) {
+              lines = ['']
+              row = 0
+              col = 0
+              line = ''
+            } else if (mode === 0) {
+              line = line.slice(0, col)
+              lines = lines.slice(0, row + 1)
+            } else if (mode === 1) {
+              line = `${' '.repeat(Math.min(col, line.length))}${line.slice(col)}`
+              lines = lines.map((value, position) => (position < row ? '' : value))
+            }
+          } else if (escape.kind === 'P') {
+            const count = escapeCount(params, 1)
+            line = `${line.slice(0, col)}${line.slice(col + count)}`
+          } else if (escape.kind === 'X') {
+            const count = escapeCount(params, 1)
+            line = `${line.slice(0, col)}${' '.repeat(count)}${line.slice(col + count)}`
+          } else if (escape.kind === '@') {
+            const count = escapeCount(params, 1)
+            line = `${line.slice(0, col)}${' '.repeat(count)}${line.slice(col)}`
+          } else if (escape.kind === 'D') {
+            col = Math.max(0, col - escapeCount(params, 1))
+          } else if (escape.kind === 'C') {
+            col += escapeCount(params, 1)
+          } else if (escape.kind === 'G') {
+            col = Math.max(0, escapeCount(params, 1) - 1)
+          } else if (escape.kind === 'H' || escape.kind === 'f') {
+            const parts = params.split(';')
+            col = Math.max(0, (Number.parseInt(parts[1] ?? '1', 10) || 1) - 1)
+          }
+          index = escape.next
+          continue
+        }
+
+        index += 1
+
+        if (char === '\n') {
+          commit()
+          row += 1
+          if (lines[row] === undefined) lines[row] = ''
+          col = 0
+          line = lines[row]
+          continue
+        }
+        if (char === '\r') {
           col = 0
           continue
         }
-        if (ch === '\r') {
-          col = 0
-          continue
-        }
-        if (ch === '\b') {
+        if (char === '\b') {
           col = Math.max(0, col - 1)
           continue
         }
-        if (ch === '\t') {
-          const next = (Math.floor(col / 8) + 1) * 8
-          while (col < next) put(' ')
+        if (char === '\t') {
+          const target = (Math.floor(col / 8) + 1) * 8
+          if (line.length < target) line += ' '.repeat(target - line.length)
+          col = target
           continue
         }
-        const code = ch.codePointAt(0)
+
+        const code = char.codePointAt(0)
         if (code < 32 || code === 127) continue
-        put(ch)
+        if (col < line.length) line = `${line.slice(0, col)}${char}${line.slice(col + 1)}`
+        else line = `${line}${' '.repeat(Math.max(0, col - line.length))}${char}`
+        col += 1
       }
-      return lines.map((line) => line.join('').replace(/\s+$/, '')).join('\n')
+
+      commit()
+      if (lines.length > 4000) {
+        const drop = lines.length - 2000
+        lines = lines.slice(drop)
+        row = Math.max(0, row - drop)
+      }
+      return { lines, row, col, pending: '' }
     }
 
-    function stripOutputEscapes(raw) {
-      return String(raw ?? '')
-        .replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g, '')
-        .replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, '')
-        .replace(/\u001b[@-_]/g, '')
-    }
-
-    function fallbackTerminal(text) {
-      return text
-        .replace(/\r\n/g, '\n')
-        .replace(/\r/g, '\n')
-        .replace(/\u0008/g, '')
-        .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
+    /**
+     * Turns the screen model into the three pieces the panel renders around the
+     * caret: everything before it, the character under it, and the rest.
+     */
+    function screenView(state) {
+      const screen = state ?? EMPTY_SCREEN
+      const lines = screen.lines.map((line) => String(line ?? '').replace(/\s+$/, ''))
+      while (lines.length > 1 && lines[lines.length - 1] === '') lines.pop()
+      const row = Math.min(Math.max(screen.row, 0), lines.length - 1)
+      const current = lines[row] ?? ''
+      const col = Math.min(Math.max(screen.col, 0), current.length)
+      const head = lines.slice(0, row).join('\n')
+      const tailLines = lines.slice(row + 1).join('\n')
+      return {
+        before: `${head}${head ? '\n' : ''}${current.slice(0, col)}`,
+        under: current.slice(col, col + 1) || ' ',
+        after: `${current.slice(col + 1)}${tailLines ? `\n${tailLines}` : ''}`,
+        text: lines.join('\n'),
+      }
     }
 
     const TERM_MAX = 6
@@ -2659,7 +2780,7 @@ window.__ModuleLoader__.load({
         if (tabsRef.current.length >= TERM_MAX) return
         seqRef.current += 1
         const key = `t${seqRef.current}`
-        const tab = { key, label: `shell ${seqRef.current}`, sessionId: null, output: '', cursor: 0, closed: false, busy: true, error: null }
+        const tab = { key, label: `shell ${seqRef.current}`, sessionId: null, screen: EMPTY_SCREEN, closed: false, busy: true, error: null }
         setTabs((current) => [...current, tab])
         setActiveKey(key)
         try {
@@ -2696,8 +2817,7 @@ window.__ModuleLoader__.load({
             const data = await api(`terminal-output?session=${encodeURIComponent(current.sessionId)}&cursor=${current.cursor}`)
             if (!running) return
             patch(activeTab.key, (tab) => ({
-              cursor: typeof data.cursor === 'number' ? data.cursor : tab.cursor,
-              output: data.data ? (tab.output + data.data).slice(-200_000) : tab.output,
+              screen: data.data ? feedTerminal(tab.screen, data.data) : tab.screen,
               closed: tab.closed || Boolean(data.closed),
             }))
             if (data.closed) running = false
@@ -2720,9 +2840,9 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         const node = boxRef.current
         if (node) node.scrollTop = node.scrollHeight
-      }, [activeTab?.output, activeKey])
+      }, [activeTab?.screen, activeKey])
 
-      const rendered = useMemo(() => renderTerminal(activeTab?.output ?? ''), [activeTab?.output])
+      const view = useMemo(() => screenView(activeTab?.screen), [activeTab?.screen])
 
       const send = useCallback((data) => {
         const tab = tabsRef.current.find((item) => item.key === activeKey)
@@ -2740,7 +2860,7 @@ window.__ModuleLoader__.load({
       }
 
       const clearActive = () => {
-        if (activeTab) patch(activeTab.key, { output: '' })
+        if (activeTab) patch(activeTab.key, { screen: EMPTY_SCREEN })
       }
 
       const onKeyDown = (event) => {
@@ -2837,7 +2957,12 @@ window.__ModuleLoader__.load({
               'aria-label': t('terminal.title'),
               onKeyDown,
               onPaste,
-            }, rendered || (activeTab.busy ? t('terminal.connecting') : ''))
+            },
+              view.before,
+              h('span', { className: 'sc-term-caret' }, view.under),
+              view.after,
+              activeTab.busy ? h('span', { className: 'sc-term-wait' }, t('terminal.connecting')) : null,
+            )
           : h('div', { className: 'sc-term-empty' },
               h('span', null, t('terminal.empty')),
               h('button', { className: 'sc-term-btn', onClick: () => void openSession() }, h(Icon, { name: 'plus', size: 12 }), t('terminal.new')),

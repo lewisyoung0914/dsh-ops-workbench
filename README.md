@@ -79,7 +79,7 @@ Opening a file no longer pops a dialog: the folder pane narrows to the left and 
 - New folder, rename and delete (folders require the recursive checkbox) all confirm first
 - The terminal is a real SSH shell running as your account: `Ctrl+C`, `Tab`, arrow keys and paste work, and the remote window size follows the splitter
 - 32 MB per upload or download, 2 MB for the inline viewer; binary files are download-only
-- Terminal output is rendered as plain text with ANSI sequences stripped, so full-screen programs (`vim`, `top`) are not a good fit
+- Terminal output goes through a small screen model that applies erase and cursor-movement sequences, so Backspace really deletes and a block caret shows where input goes; full-screen programs (`vim`, `top`) are still not a good fit
 
 ### Services and logs
 
@@ -225,7 +225,7 @@ python docs/screenshots/make_shots.py   # regenerate the README images
 - The file tab caps uploads and downloads at 32 MB and the inline viewer at 2 MB; images, PDFs and archives are download-only.
 - The editor does not merge: it compares mtimes on save and asks you to overwrite or reload when the file moved on.
 - File operations need the SSH user to have the matching rights on that path; read-only directories and root-owned files report permission denied.
-- Terminal output is plain text with ANSI escapes stripped, so the cursor and colours are gone; full-screen programs (`vim`, `top`, `htop`) render garbled.
+- Terminal output is drawn by a small screen model: erase sequences (`\e[K`, `\e[P`, `\e[X`) and cursor moves are applied and a block caret marks the input position, while colours are still dropped; full-screen programs (`vim`, `top`, `htop`) render garbled.
 - Terminal output is polled roughly every 250ms, so typing feels slightly laggier than a local terminal.
 
 ## Changelog
