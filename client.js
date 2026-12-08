@@ -810,8 +810,10 @@ window.__ModuleLoader__.load({
 
     const CSS = `
       .sc-root{height:100%;min-height:0;display:flex;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);overflow:hidden}
-      .sc-rail{width:252px;flex:0 0 252px;display:flex;flex-direction:column;background:var(--dsw-specific-sidebar-fill);min-height:0}
-      .sc-rail.is-collapsed{display:none}
+      .sc-rail{width:252px;flex:0 0 252px;display:flex;flex-direction:column;background:var(--dsw-specific-sidebar-fill);min-height:0;overflow:hidden;transition:width .18s ease,flex-basis .18s ease,opacity .18s ease}
+      .sc-rail.is-collapsed{width:0!important;flex-basis:0!important;opacity:0;border:0;pointer-events:none}
+      .sc-splitter-rail{transition:flex-basis .18s ease,width .18s ease,opacity .18s ease}
+      .sc-splitter-rail.is-hidden{flex:0 0 0!important;width:0!important;opacity:0;pointer-events:none}
       .sc-rail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 14px 8px}
       .sc-eyebrow{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dsw-alias-label-secondary)}
       .sc-rail-list{flex:1;min-height:0;overflow:auto;padding:4px 8px 10px;display:flex;flex-direction:column;gap:2px}
@@ -824,7 +826,7 @@ window.__ModuleLoader__.load({
       .sc-server-name{font-size:13px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .sc-server-meta{font-size:11px;color:var(--dsw-alias-label-secondary);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;font-variant-numeric:tabular-nums}
       .sc-rail-foot{padding:10px 12px 14px;border-top:1px solid var(--dsw-alias-border-l1)}
-      .sc-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+      .sc-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;transition:opacity .15s ease}
       .sc-splitter{flex:0 0 6px;width:6px;align-self:stretch;cursor:col-resize;position:relative;background:transparent;outline:none;z-index:2}
       .sc-splitter::after{content:'';position:absolute;top:0;bottom:0;left:2px;width:1px;background:var(--dsw-alias-border-l1);opacity:.75;transition:background .12s ease,opacity .12s ease}
       .sc-splitter:hover::after,.sc-splitter:focus-visible::after{background:var(--dsw-alias-brand-primary);opacity:1}
@@ -1198,7 +1200,7 @@ window.__ModuleLoader__.load({
       .sc-term-error{flex:none;padding:4px 9px;font-size:11px;color:#ff9a9a;border-top:1px solid #232833}
       .sc-term-hint{flex:none;padding:4px 9px;font-size:10px;color:#6f7b8d;border-top:1px solid #232833}
       @media(max-width:1320px){.sc-files-col,.sc-splitter-files{display:none}}
-      .sc-main.is-collapsed{position:relative;width:0;flex:0 0 0;padding:0;border:0;overflow:visible}
+      .sc-main.is-collapsed{position:relative;width:0;flex:0 0 0;padding:0;border:0;overflow:visible;opacity:0}
       .sc-main.is-collapsed > *{display:none}
       .sc-edge-slot{position:relative;width:0;flex:0 0 0;align-self:stretch;z-index:9;overflow:visible}
       .sc-edge{position:absolute;top:50%;transform:translateY(-50%);z-index:8;display:flex}
@@ -5467,16 +5469,6 @@ window.__ModuleLoader__.load({
               onKeyDown: (event) => nudgeResize(event, 'agent'),
             })
           : null,
-        h('div', { className: 'sc-edge-slot' },
-          h('div', { className: 'sc-edge is-left' },
-            h('button', {
-              className: 'sc-edge-handle',
-              onClick: () => setRailCollapsed(!railCollapsed),
-              title: railCollapsed ? t('rail.expand') : t('rail.collapse'),
-              'aria-label': railCollapsed ? t('rail.expand') : t('rail.collapse'),
-            }, h(Icon, { name: railCollapsed ? 'chevron' : 'collapse', size: 13 })),
-          ),
-        ),
         h(
           'aside',
           { className: `sc-rail${railCollapsed ? ' is-collapsed' : ''}`, style: { width: `${railWidth}px`, flexBasis: `${railWidth}px` } },
@@ -5517,17 +5509,25 @@ window.__ModuleLoader__.load({
             h('button', { className: 'sc-btn', style: { width: '100%' }, onClick: () => setDialog({ mode: 'add' }) }, h(Icon, { name: 'plus', size: 14 }), t('rail.add')),
           ),
         ),
-        railCollapsed
-          ? null
-          : h('div', {
-              className: 'sc-splitter sc-splitter-rail',
-              role: 'separator',
-              'aria-orientation': 'vertical',
-              'aria-label': t('rail.resizeWidth'),
-              tabIndex: 0,
-              onPointerDown: (event) => startResize(event, 'rail'),
-              onKeyDown: (event) => nudgeResize(event, 'rail'),
-            }),
+        h('div', {
+          className: `sc-splitter sc-splitter-rail${railCollapsed ? ' is-hidden' : ''}`,
+          role: 'separator',
+          'aria-orientation': 'vertical',
+          'aria-label': t('rail.resizeWidth'),
+          tabIndex: railCollapsed ? -1 : 0,
+          onPointerDown: (event) => startResize(event, 'rail'),
+          onKeyDown: (event) => nudgeResize(event, 'rail'),
+        }),
+        h('div', { className: 'sc-edge-slot' },
+          h('div', { className: 'sc-edge is-left' },
+            h('button', {
+              className: 'sc-edge-handle',
+              onClick: () => setRailCollapsed(!railCollapsed),
+              title: railCollapsed ? t('rail.expand') : t('rail.collapse'),
+              'aria-label': railCollapsed ? t('rail.expand') : t('rail.collapse'),
+            }, h(Icon, { name: railCollapsed ? 'chevron' : 'collapse', size: 13 })),
+          ),
+        ),
         selected
           ? h('div', {
               className: 'sc-files-col',
