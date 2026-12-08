@@ -1,37 +1,63 @@
 {
-    "name":  "@local/server-console",
-    "version":  "1.4.0",
-    "private":  true,
-    "type":  "module",
-    "description":  "DeepSeek Harness 服务器控制台：四列布局（Agent / 服务器 / 文件与终端 / 数据面板），含 SSH 主机监控、systemd 服务、Kubernetes、Docker、文件管理、交互式终端、QPS、错误日志。",
-    "exports":  {
-                    ".":  "./index.js",
-                    "./client":  "./client.js",
-                    "./locale/*.json":  "./locale/*.json",
-                    "./icon":  "./icon.svg"
-                },
-    "files":  [
-                  "index.js",
-                  "client.js",
-                  "lib",
-                  "cordis.patch.yml",
-                  "locale/*.json",
-                  "docs",
-                  "icon.svg"
-              ],
-    "dependencies":  {
-                         "ssh2":  "^1.17.0"
-                     },
-    "dsh":  {
-                "bundle":  {
-                               "patch":  "./cordis.patch.yml"
-                           },
-                "client":  {
-                               "platform":  "web",
-                               "immediately":  true,
-                               "inject":  [
-                                              "@deepseek-ai/dsh-client-ui-layout"
-                                          ]
-                           }
-            }
+  "name": "@local/server-console",
+  "version": "1.4.0",
+  "private": true,
+  "type": "module",
+  "description": "SSH server console for DeepSeek Harness: host metrics, systemd services, Kubernetes and Docker resources, an SFTP file browser with a tabbed editor, an interactive terminal, QPS and error logs, in a four-column panel.",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek",
+    "harness",
+    "dsh",
+    "ssh",
+    "server",
+    "monitoring",
+    "terminal",
+    "sftp",
+    "docker",
+    "kubernetes"
+  ],
+  "homepage": "https://github.com/lewisyoung0914/dsh-server-console#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lewisyoung0914/dsh-server-console.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lewisyoung0914/dsh-server-console/issues"
+  },
+  "author": "lewisyoung0914",
+  "license": "MIT",
+  "icon": "icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "assets/icon-180.png",
+    "screenshots.json",
+    "icon.svg"
+  ],
+  "dependencies": {
+    "ssh2": "^1.17.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout"
+      ]
+    }
+  }
 }
