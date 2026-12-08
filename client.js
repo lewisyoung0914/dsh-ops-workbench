@@ -368,6 +368,10 @@ window.__ModuleLoader__.load({
       'terminal.closed': '连接已结束',
       'terminal.restart': '重新连接',
       'terminal.clear': '清屏',
+      'terminal.new': '新建终端',
+      'terminal.close': '关闭终端',
+      'terminal.empty': '没有打开的终端',
+      'terminal.limit': '最多同时开 6 个终端',
       'files.resizeList': '调整目录栏宽度',
       'files.pickFile': '选择一个文件',
       'files.pickFileHint': '点击左侧文件即可在这里打开，支持多个标签页',
@@ -769,6 +773,10 @@ window.__ModuleLoader__.load({
       'terminal.closed': 'Session ended',
       'terminal.restart': 'Reconnect',
       'terminal.clear': 'Clear',
+      'terminal.new': 'New terminal',
+      'terminal.close': 'Close terminal',
+      'terminal.empty': 'No terminal open',
+      'terminal.limit': 'Up to 6 terminals at once',
       'files.resizeList': 'Resize the folder pane',
       'files.pickFile': 'Pick a file',
       'files.pickFileHint': 'Click a file on the left to open it here; tabs stack up',
@@ -1195,6 +1203,16 @@ window.__ModuleLoader__.load({
       .sc-term-dot.is-off{background:#8a93a3}
       .sc-term-btn{border:0;background:transparent;color:#93a0b4;cursor:pointer;padding:2px 4px;border-radius:5px;display:inline-flex}
       .sc-term-btn:hover{background:#1d2430;color:#d7dbe3}
+      .sc-term-btn:disabled{opacity:.4;cursor:default}
+      .sc-term-tabs{display:flex;align-items:center;gap:4px;padding:3px 6px;overflow-x:auto;flex:none;border-bottom:1px solid #232833;background:#12151b}
+      .sc-term-tab{display:flex;align-items:center;gap:5px;padding:2px 3px 2px 7px;border-radius:6px;font-size:10.5px;color:#93a0b4;cursor:pointer;white-space:nowrap;flex:none;border:1px solid transparent}
+      .sc-term-tab:hover{color:#d7dbe3}
+      .sc-term-tab.is-active{background:#1d2430;color:#e6ebf3;border-color:#2b3444}
+      .sc-term-tab .sc-term-dot{width:6px;height:6px}
+      .sc-term-tab-name{max-width:120px;overflow:hidden;text-overflow:ellipsis}
+      .sc-term-tab-x{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;opacity:.6;cursor:pointer}
+      .sc-term-tab-x:hover{opacity:1;background:#2b3444}
+      .sc-term-empty{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#6f7b8d;font-size:11px}
       .sc-term-out{flex:1 1 auto;min-height:0;overflow:auto;margin:0;padding:6px 9px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;cursor:text;outline:none;tab-size:4}
       .sc-term-out:focus{box-shadow:inset 0 0 0 1px #2f6fed}
       .sc-term-error{flex:none;padding:4px 9px;font-size:11px;color:#ff9a9a;border-top:1px solid #232833}
@@ -2614,73 +2632,79 @@ window.__ModuleLoader__.load({
         .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
     }
 
-    function TerminalPanel({ t, server }) {
-      const [session, setSession] = useState(null)
-      const [busy, setBusy] = useState(false)
-      const [error, setError] = useState(null)
-      const [output, setOutput] = useState('')
-      const [closed, setClosed] = useState(false)
-      const boxRef = useRef(null)
-      const cursorRef = useRef(0)
-      const sessionRef = useRef(null)
-      const aliveRef = useRef(true)
+    const TERM_MAX = 6
 
-      const start = useCallback(async () => {
-        setBusy(true)
-        setError(null)
-        setClosed(false)
-        setOutput('')
-        cursorRef.current = 0
-        const previous = sessionRef.current
-        sessionRef.current = null
-        setSession(null)
-        if (previous) {
-          try { await api('terminal-close', { session: previous }) } catch {}
-        }
+    function TerminalPanel({ t, server }) {
+      const [tabs, setTabs] = useState([])
+      const [activeKey, setActiveKey] = useState(null)
+      const tabsRef = useRef([])
+      const closedRef = useRef(new Set())
+      const aliveRef = useRef(true)
+      const boxRef = useRef(null)
+      const seqRef = useRef(0)
+
+      useEffect(() => {
+        tabsRef.current = tabs
+      }, [tabs])
+
+      const patch = useCallback((key, changes) => {
+        setTabs((current) => current.map((tab) => (tab.key === key ? { ...tab, ...(typeof changes === 'function' ? changes(tab) : changes) } : tab)))
+      }, [])
+
+      const closeServerSession = useCallback((sessionId) => {
+        if (sessionId) void api('terminal-close', { session: sessionId }).catch(() => {})
+      }, [])
+
+      const openSession = useCallback(async () => {
+        if (tabsRef.current.length >= TERM_MAX) return
+        seqRef.current += 1
+        const key = `t${seqRef.current}`
+        const tab = { key, label: `shell ${seqRef.current}`, sessionId: null, output: '', cursor: 0, closed: false, busy: true, error: null }
+        setTabs((current) => [...current, tab])
+        setActiveKey(key)
         try {
           const data = await api('terminal-open', { id: server.id, cols: 110, rows: 26 })
-          if (!aliveRef.current) {
-            void api('terminal-close', { session: data.sessionId }).catch(() => {})
+          if (!aliveRef.current || closedRef.current.has(key)) {
+            closeServerSession(data.sessionId)
             return
           }
-          sessionRef.current = data.sessionId
-          setSession({ id: data.sessionId })
-        } catch (caught) {
-          if (aliveRef.current) setError(caught.message)
-        } finally {
-          if (aliveRef.current) setBusy(false)
+          patch(key, { sessionId: data.sessionId, busy: false })
+        } catch (error) {
+          if (!aliveRef.current) return
+          patch(key, { busy: false, closed: true, error: error.message })
         }
-      }, [server.id])
+      }, [server.id, patch, closeServerSession])
 
       useEffect(() => {
         aliveRef.current = true
-        void start()
+        void openSession()
         return () => {
           aliveRef.current = false
-          const id = sessionRef.current
-          sessionRef.current = null
-          if (id) void api('terminal-close', { session: id }).catch(() => {})
+          for (const tab of tabsRef.current) closeServerSession(tab.sessionId)
         }
-      }, [start])
+      }, [openSession, closeServerSession])
+
+      const activeTab = tabs.find((tab) => tab.key === activeKey) ?? null
 
       useEffect(() => {
-        if (!session) return undefined
+        if (!activeTab?.sessionId || activeTab.closed) return undefined
         let running = true
         const poll = async () => {
+          const current = tabsRef.current.find((item) => item.key === activeTab.key)
+          if (!current?.sessionId) return
           try {
-            const data = await api(`terminal-output?session=${encodeURIComponent(session.id)}&cursor=${cursorRef.current}`)
+            const data = await api(`terminal-output?session=${encodeURIComponent(current.sessionId)}&cursor=${current.cursor}`)
             if (!running) return
-            if (typeof data.cursor === 'number') cursorRef.current = data.cursor
-            if (data.data) setOutput((current) => (current + data.data).slice(-200_000))
-            if (data.closed) {
-              setClosed(true)
-              running = false
-            }
-          } catch (caught) {
+            patch(activeTab.key, (tab) => ({
+              cursor: typeof data.cursor === 'number' ? data.cursor : tab.cursor,
+              output: data.data ? (tab.output + data.data).slice(-200_000) : tab.output,
+              closed: tab.closed || Boolean(data.closed),
+            }))
+            if (data.closed) running = false
+          } catch (error) {
             if (!running) return
             running = false
-            setClosed(true)
-            setError(caught.message)
+            patch(activeTab.key, { closed: true, error: error.message })
           }
         }
         void poll()
@@ -2691,20 +2715,33 @@ window.__ModuleLoader__.load({
           running = false
           clearInterval(timer)
         }
-      }, [session])
+      }, [activeTab?.sessionId, activeTab?.key, patch])
 
       useEffect(() => {
         const node = boxRef.current
         if (node) node.scrollTop = node.scrollHeight
-      }, [output])
+      }, [activeTab?.output, activeKey])
 
-      const rendered = useMemo(() => renderTerminal(output), [output])
+      const rendered = useMemo(() => renderTerminal(activeTab?.output ?? ''), [activeTab?.output])
 
       const send = useCallback((data) => {
-        const id = sessionRef.current
-        if (!id || !data) return
-        api('terminal-input', { session: id, data }).catch((caught) => setError(caught.message))
-      }, [])
+        const tab = tabsRef.current.find((item) => item.key === activeKey)
+        if (!tab?.sessionId || !data) return
+        api('terminal-input', { session: tab.sessionId, data }).catch((caught) => patch(tab.key, { error: caught.message }))
+      }, [activeKey, patch])
+
+      const closeTab = (key) => {
+        closedRef.current.add(key)
+        const tab = tabsRef.current.find((item) => item.key === key)
+        closeServerSession(tab?.sessionId)
+        const rest = tabsRef.current.filter((item) => item.key !== key)
+        setTabs(rest)
+        if (activeKey === key) setActiveKey(rest.length ? rest[rest.length - 1].key : null)
+      }
+
+      const clearActive = () => {
+        if (activeTab) patch(activeTab.key, { output: '' })
+      }
 
       const onKeyDown = (event) => {
         if (event.metaKey) return
@@ -2754,21 +2791,58 @@ window.__ModuleLoader__.load({
 
       return h('section', { className: 'sc-term' },
         h('div', { className: 'sc-term-head' },
-          h('span', { className: `sc-term-dot${session && !closed ? '' : ' is-off'}` }),
-          h('span', { className: 'sc-term-title' }, closed ? t('terminal.closed') : `${t('terminal.title')} · ${server.username}@${server.host}`),
-          h('button', { className: 'sc-term-btn', title: t('terminal.restart'), 'aria-label': t('terminal.restart'), onClick: () => void start() }, h(Icon, { name: 'refresh', size: 12 })),
-          h('button', { className: 'sc-term-btn', title: t('terminal.clear'), 'aria-label': t('terminal.clear'), onClick: () => setOutput('') }, h(Icon, { name: 'close', size: 12 })),
+          h('span', { className: `sc-term-dot${activeTab?.sessionId && !activeTab.closed ? '' : ' is-off'}` }),
+          h('span', { className: 'sc-term-title' },
+            activeTab?.closed
+              ? t('terminal.closed')
+              : `${t('terminal.title')} · ${server.username}@${server.host}${tabs.length > 1 ? ` · ${tabs.length}/${TERM_MAX}` : ''}`),
+          h('button', {
+            className: 'sc-term-btn',
+            title: tabs.length >= TERM_MAX ? t('terminal.limit') : t('terminal.new'),
+            'aria-label': t('terminal.new'),
+            disabled: tabs.length >= TERM_MAX,
+            onClick: () => void openSession(),
+          }, h(Icon, { name: 'plus', size: 12 })),
+          h('button', { className: 'sc-term-btn', title: t('terminal.clear'), 'aria-label': t('terminal.clear'), onClick: clearActive }, h(Icon, { name: 'close', size: 12 })),
         ),
-        h('pre', {
-          className: 'sc-term-out',
-          ref: boxRef,
-          tabIndex: 0,
-          role: 'textbox',
-          'aria-label': t('terminal.title'),
-          onKeyDown,
-          onPaste,
-        }, rendered || (busy ? t('terminal.connecting') : '')),
-        error ? h('div', { className: 'sc-term-error' }, error) : null,
+        tabs.length > 1
+          ? h('div', { className: 'sc-term-tabs', role: 'tablist' },
+              tabs.map((tab) => h('div', {
+                key: tab.key,
+                role: 'tab',
+                'aria-selected': tab.key === activeKey,
+                className: `sc-term-tab${tab.key === activeKey ? ' is-active' : ''}`,
+                title: tab.sessionId ? `${tab.label} · ${server.username}@${server.host}` : tab.label,
+                onClick: () => setActiveKey(tab.key),
+              },
+                h('span', { className: `sc-term-dot${tab.sessionId && !tab.closed ? '' : ' is-off'}` }),
+                h('span', { className: 'sc-term-tab-name' }, tab.label),
+                h('button', {
+                  className: 'sc-term-tab-x',
+                  'aria-label': `${t('terminal.close')} ${tab.label}`,
+                  onClick: (event) => {
+                    event.stopPropagation()
+                    closeTab(tab.key)
+                  },
+                }, h(Icon, { name: 'close', size: 10 })),
+              )),
+            )
+          : null,
+        activeTab
+          ? h('pre', {
+              className: 'sc-term-out',
+              ref: boxRef,
+              tabIndex: 0,
+              role: 'textbox',
+              'aria-label': t('terminal.title'),
+              onKeyDown,
+              onPaste,
+            }, rendered || (activeTab.busy ? t('terminal.connecting') : ''))
+          : h('div', { className: 'sc-term-empty' },
+              h('span', null, t('terminal.empty')),
+              h('button', { className: 'sc-term-btn', onClick: () => void openSession() }, h(Icon, { name: 'plus', size: 12 }), t('terminal.new')),
+            ),
+        activeTab?.error ? h('div', { className: 'sc-term-error' }, activeTab.error) : null,
         h('div', { className: 'sc-term-hint' }, t('terminal.hint')),
       )
     }

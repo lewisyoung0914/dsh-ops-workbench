@@ -17,7 +17,7 @@ A server inspection panel for [DeepSeek Harness](https://github.com/deepseek-ai/
 | Kubernetes | Reads kubeconfig automatically; nodes (state, roles, version, internal IP, pod count, CPU/memory usage) and namespaces (pod state counts); click a namespace for its pod list with detail and logs |
 | Docker | Engine version, host OS, storage driver; running/paused/stopped container counts and image count; container list with image, state, CPU, memory, network I/O, ports and PIDs, searchable, with inline container logs; disk usage on demand |
 | Files | Upper part of the third column: browse remote directories with a breadcrumb and name filter; opening a file narrows the folder pane to the left and shows a tabbed editor or image preview on the right, several files at a time. Text files edit and save (with stale-file detection), plus download, upload (multiple files and drag-and-drop), create folders, rename, delete (folders need recursive confirmation). Transport is plain SFTP, so nothing has to be installed on the host |
-| Terminal | Lower half of the third column: an interactive shell on that server, with Ctrl+C, Tab, arrow keys, paste and window-size sync; drag the divider to trade space with the file list |
+| Terminal | Lower half of the third column: an interactive shell on that server, up to six at once in tabs, with Ctrl+C, Tab, arrow keys, paste and window-size sync; drag the divider to trade space with the file list |
 | Services | All systemd units with running/failed/inactive totals; search by name or description; detail view with main process, memory, tasks, start time, unit file and recent logs |
 | QPS | Detects an Nginx access log or Kubernetes API server metrics, or uses a per-connection read-only command that prints a counter; samples every 5 seconds while the tab is open and draws a line chart |
 | Error logs | System error-priority journal, one systemd service, or the Nginx error log; line count, keyword filter and auto refresh |
@@ -175,7 +175,8 @@ The host registers them through DSH's `connection.fetch` under `/api/server-cons
 - The file tab reads and writes over SFTP as your SSH user, so it can do exactly what that account can do by hand: no sudo escalation, no extra `chown`/`chmod` powers, and the server rejects anything the account may not touch.
 - File writes require the request marker and a DSH-authorized connection. On the agent side only `files` (list) and `file-read` are exposed, so a conversation cannot modify files through the tool.
 - The terminal is a full interactive shell with exactly your SSH account's rights — no sudo escalation. Its routes require the request marker and a DSH-authorized connection, and no terminal action is exposed to the agent.
-- Terminal sessions live in the host process, are reclaimed after 30 minutes idle, and at most 6 are kept.
+- Terminal sessions live in the host process and are reclaimed after 30 minutes idle; when more than six exist the least recently used one is dropped.
+- The terminal panel opens several shells at once: `+` starts a new one, the tab strip switches and closes them (six at most), and each tab is an independent session.
 - Kubernetes and Docker are view-only: no delete, restart, scale or exec.
 - Host routes accept only same-origin calls that carry the request marker and pass DSH's connection authorization; cross-site requests cannot set that header.
 - Agent conversations are real DSH sessions running in the plugin's own workspace (`$DSH_HOME/storages/server-console/workspace`), grouped together in the DSH sidebar.
