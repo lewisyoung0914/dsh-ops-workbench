@@ -1199,8 +1199,8 @@ window.__ModuleLoader__.load({
       .sc-term-hint{flex:none;padding:4px 9px;font-size:10px;color:#6f7b8d;border-top:1px solid #232833}
       @media(max-width:1320px){.sc-files-col,.sc-splitter-files{display:none}}
       .sc-main.is-collapsed{position:relative;width:0;flex:0 0 0;padding:0;border:0;overflow:visible}
-      .sc-main.is-collapsed > :not(.sc-edge){display:none}
-      .sc-rail-edge{position:relative;width:0;flex:0 0 0;height:100%;overflow:visible}
+      .sc-main.is-collapsed > *{display:none}
+      .sc-edge-slot{position:relative;width:0;flex:0 0 0;align-self:stretch;z-index:9;overflow:visible}
       .sc-edge{position:absolute;top:50%;transform:translateY(-50%);z-index:8;display:flex}
       .sc-edge.is-left{left:0}
       .sc-edge.is-right{right:0}
@@ -5467,18 +5467,16 @@ window.__ModuleLoader__.load({
               onKeyDown: (event) => nudgeResize(event, 'agent'),
             })
           : null,
-        railCollapsed
-          ? h('div', { className: 'sc-rail-edge' },
-              h('div', { className: 'sc-edge is-left' },
-                h('button', {
-                  className: 'sc-edge-handle',
-                  onClick: () => setRailCollapsed(false),
-                  title: t('rail.expand'),
-                  'aria-label': t('rail.expand'),
-                }, h(Icon, { name: 'chevron', size: 13 })),
-              ),
-            )
-          : null,
+        h('div', { className: 'sc-edge-slot' },
+          h('div', { className: 'sc-edge is-left' },
+            h('button', {
+              className: 'sc-edge-handle',
+              onClick: () => setRailCollapsed(!railCollapsed),
+              title: railCollapsed ? t('rail.expand') : t('rail.collapse'),
+              'aria-label': railCollapsed ? t('rail.expand') : t('rail.collapse'),
+            }, h(Icon, { name: railCollapsed ? 'chevron' : 'collapse', size: 13 })),
+          ),
+        ),
         h(
           'aside',
           { className: `sc-rail${railCollapsed ? ' is-collapsed' : ''}`, style: { width: `${railWidth}px`, flexBasis: `${railWidth}px` } },
@@ -5488,7 +5486,6 @@ window.__ModuleLoader__.load({
             h('div', null, h('div', { className: 'sc-eyebrow' }, t('panel.title')), connections ? h('div', { className: 'sc-muted', style: { marginTop: 3 } }, `${connections.length} ${t('rail.count')}`) : null),
             h('div', { style: { display: 'flex', gap: 4 } },
               h('button', { className: 'sc-btn sc-iconbtn', onClick: () => setDialog({ mode: 'add' }), title: t('rail.add'), 'aria-label': t('rail.add') }, h(Icon, { name: 'plus', size: 15 })),
-              h('button', { className: 'sc-btn sc-iconbtn', onClick: () => setRailCollapsed(true), title: t('rail.collapse'), 'aria-label': t('rail.collapse') }, h(Icon, { name: 'collapse', size: 15 })),
             ),
           ),
           loadError
@@ -5575,17 +5572,19 @@ window.__ModuleLoader__.load({
               onKeyDown: (event) => nudgeResize(event, 'files'),
             })
           : null,
-        h(
-          'main',
-          { className: `sc-main${mainCollapsed ? ' is-collapsed' : ''}` },
+        h('div', { className: 'sc-edge-slot' },
           h('div', { className: 'sc-edge is-right' },
             h('button', {
               className: 'sc-edge-handle',
-              onClick: () => setMainCollapsed(false),
-              title: t('main.expand'),
-              'aria-label': t('main.expand'),
-            }, h(Icon, { name: 'collapse', size: 13 })),
+              onClick: () => setMainCollapsed(!mainCollapsed),
+              title: mainCollapsed ? t('main.expand') : t('main.collapse'),
+              'aria-label': mainCollapsed ? t('main.expand') : t('main.collapse'),
+            }, h(Icon, { name: mainCollapsed ? 'collapse' : 'chevron', size: 13 })),
           ),
+        ),
+        h(
+          'main',
+          { className: `sc-main${mainCollapsed ? ' is-collapsed' : ''}` },
           h(
             'div',
             { className: 'sc-mobile-picker' },
@@ -5637,12 +5636,6 @@ window.__ModuleLoader__.load({
                     h(
                       'div',
                       { className: 'sc-actions' },
-                      h('button', {
-                        className: 'sc-btn sc-iconbtn',
-                        onClick: () => setMainCollapsed(true),
-                        title: t('main.collapse'),
-                        'aria-label': t('main.collapse'),
-                      }, h(Icon, { name: 'chevron', size: 14 })),
                       h('button', { className: 'sc-btn', onClick: () => setTick((value) => value + 1) }, h(Icon, { name: 'refresh', size: 14 }), t('common.refresh')),
                       h('button', { className: 'sc-btn sc-iconbtn', onClick: () => setDialog({ mode: 'edit', server: selected }), title: t('common.edit'), 'aria-label': t('common.edit') }, h(Icon, { name: 'edit', size: 14 })),
                       h('button', { className: 'sc-btn sc-iconbtn danger', onClick: () => setDeleting(selected), title: t('common.delete'), 'aria-label': t('common.delete') }, h(Icon, { name: 'trash', size: 14 })),
