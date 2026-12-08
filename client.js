@@ -2780,7 +2780,7 @@ window.__ModuleLoader__.load({
         if (tabsRef.current.length >= TERM_MAX) return
         seqRef.current += 1
         const key = `t${seqRef.current}`
-        const tab = { key, label: `shell ${seqRef.current}`, sessionId: null, screen: EMPTY_SCREEN, closed: false, busy: true, error: null }
+        const tab = { key, label: `shell ${seqRef.current}`, sessionId: null, screen: EMPTY_SCREEN, cursor: 0, closed: false, busy: true, error: null }
         setTabs((current) => [...current, tab])
         setActiveKey(key)
         try {
@@ -2810,14 +2810,20 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         if (!activeTab?.sessionId || activeTab.closed) return undefined
         let running = true
+        let inFlight = false
         const poll = async () => {
+          if (inFlight) return
           const current = tabsRef.current.find((item) => item.key === activeTab.key)
           if (!current?.sessionId) return
+          inFlight = true
           try {
-            const data = await api(`terminal-output?session=${encodeURIComponent(current.sessionId)}&cursor=${current.cursor}`)
+            const data = await api(`terminal-output?session=${encodeURIComponent(current.sessionId)}&cursor=${current.cursor ?? 0}`)
             if (!running) return
+            const nextCursor = typeof data.cursor === 'number' ? data.cursor : current.cursor
+            const fresh = Boolean(data.data) && nextCursor !== current.cursor
             patch(activeTab.key, (tab) => ({
-              screen: data.data ? feedTerminal(tab.screen, data.data) : tab.screen,
+              cursor: nextCursor,
+              screen: fresh ? feedTerminal(tab.screen, data.data) : tab.screen,
               closed: tab.closed || Boolean(data.closed),
             }))
             if (data.closed) running = false
@@ -2825,6 +2831,8 @@ window.__ModuleLoader__.load({
             if (!running) return
             running = false
             patch(activeTab.key, { closed: true, error: error.message })
+          } finally {
+            inFlight = false
           }
         }
         void poll()
