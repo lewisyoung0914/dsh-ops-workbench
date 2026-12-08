@@ -1,4 +1,4 @@
 - insert:
-    - id: server-console
-      name: '@local/server-console'
+    - id: ops-workbench
+      name: 'dsh-ops-workbench'
       config: {}

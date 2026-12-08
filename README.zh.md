@@ -1,6 +1,6 @@
 [English](README.md) | **中文**
 
-# 服务器控制台 · server-console
+# 运维工作台 · dsh-ops-workbench
 
 给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 用的服务器巡检面板：把 SSH 巡检、systemd、Kubernetes、Docker、文件管理、QPS、错误日志，以及一个绑定当前服务器的 DSH Agent 对话，收进侧边栏的一个面板里。
 
@@ -98,15 +98,15 @@ systemd 单元总览，加上按行数、来源、关键字过滤的日志视图
 - 会话绑定服务器：切换服务器就切换会话，每个服务器的上下文互不污染
 - Agent 可以直接调用 `server_console` 工具去查这台主机，不用你贴命令输出
 - 需要你拍板时，询问卡片出现在输入框上方，选完即可继续
-- 对话内容会出现在 DSH 侧边栏，归在「服务器控制台」这一组下
+- 对话内容会出现在 DSH 侧边栏，归在「运维工作台」这一组下
 
 ## 安装
 
 ### 从源码目录安装（开发用）
 
 ```sh
-git clone https://github.com/lewisyoung0914/dsh-server-console.git
-cd dsh-server-console
+git clone https://github.com/lewisyoung0914/dsh-ops-workbench.git
+cd dsh-ops-workbench
 npm ci
 ```
 
@@ -116,7 +116,7 @@ npm ci
 
 ### 从插件市场安装
 
-在 DSH 的 **插件 → 插件市场 → 发现** 里搜索 `server-console`，或直接安装包名 `dsh-server-console`。
+在 DSH 的 **插件 → 插件市场 → 发现** 里搜索 `ops-workbench`，或直接安装包名 `dsh-ops-workbench`。
 
 ## 使用
 
@@ -209,7 +209,7 @@ python docs/screenshots/make_shots.py   # 重新生成 README 图片
 
 - Host 侧改动（`lib/`、`index.js`）后，在 DSH 里停用再启用插件即可生效。
 - Client 侧改动（`client.js`）刷新页面加载新 bundle；开发时若同时运行 `pnpm run dev:web`，client 插件支持热更新。
-- 版本号在 `package.json`；本地开发包名是 `@local/server-console`，市场发布包名是 `dsh-server-console`。
+- 版本号在 `package.json`；包名是 `dsh-ops-workbench`。
 
 ## 已知限制
 

@@ -1,6 +1,6 @@
 **English** | [中文](README.zh.md)
 
-# Server Console · server-console
+# Ops Workbench · dsh-ops-workbench
 
 A server inspection panel for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): SSH inspection, systemd, Kubernetes, Docker, a remote file manager, QPS, error logs, and a DSH Agent conversation bound to the selected server — all inside one sidebar panel.
 
@@ -107,8 +107,8 @@ The left column is a real DSH Agent, not a chat widget: it shares the model, ski
 ### From a source directory (development)
 
 ```sh
-git clone https://github.com/lewisyoung0914/dsh-server-console.git
-cd dsh-server-console
+git clone https://github.com/lewisyoung0914/dsh-ops-workbench.git
+cd dsh-ops-workbench
 npm ci
 ```
 
@@ -118,7 +118,7 @@ Then in DSH: **Plugins → Add plugin → select that directory**. A "Servers" i
 
 ### From the plugin marketplace
 
-Search for `server-console` under **Plugins → Plugin marketplace → Discover**, or install the package `dsh-server-console`.
+Search for `ops-workbench` under **Plugins → Plugin marketplace → Discover**, or install the package `dsh-ops-workbench`.
 
 ## Usage
 
@@ -211,7 +211,7 @@ python docs/screenshots/make_shots.py   # regenerate the README images
 
 - Host changes (`lib/`, `index.js`): disable and re-enable the plugin in DSH.
 - Client changes (`client.js`): refresh the page to load the new bundle; with `pnpm run dev:web` running, client plugins hot-reload.
-- The version lives in `package.json`; the local development name is `@local/server-console`, the marketplace package is `dsh-server-console`.
+- The version lives in `package.json`; the package name is `dsh-ops-workbench`.
 
 ## Known limitations
 

@@ -1,9 +1,9 @@
 {
-  "name": "@local/server-console",
+  "name": "dsh-ops-workbench",
   "version": "1.4.0",
   "private": true,
   "type": "module",
-  "description": "SSH server console for DeepSeek Harness: host metrics, systemd services, Kubernetes and Docker resources, an SFTP file browser with a tabbed editor, an interactive terminal, QPS and error logs, in a four-column panel.",
+  "description": "Ops Workbench for DeepSeek Harness: host metrics, systemd services, Kubernetes and Docker resources, an SFTP file browser with a tabbed editor, an interactive terminal, QPS and error logs, in a four-column panel.",
   "keywords": [
     "dsh-plugin",
     "deepseek",

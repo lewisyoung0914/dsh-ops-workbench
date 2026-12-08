@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: '@local/server-console',
+  id: 'dsh-ops-workbench',
   factory(require) {
     const React = require('react')
     const { useCallback, useEffect, useMemo, useRef, useState } = React
@@ -7,7 +7,7 @@ window.__ModuleLoader__.load({
     const NS = 'server-console'
 
     const zh = {
-      'panel.title': '服务器',
+      'panel.title': '运维工作台',
       'panel.subtitle': '连接、状态与 Agent',
       'rail.empty': '还没有服务器',
       'rail.emptyHint': '添加一台服务器，查看状态、Kubernetes、Docker、服务、QPS 和错误日志。',
@@ -408,7 +408,7 @@ window.__ModuleLoader__.load({
     }
 
     const en = {
-      'panel.title': 'Servers',
+      'panel.title': 'Ops Workbench',
       'panel.subtitle': 'Connections, health, and Agent',
       'rail.empty': 'No servers yet',
       'rail.emptyHint': 'Add a server to inspect health, Kubernetes, Docker, services, QPS, and error logs.',
@@ -5697,7 +5697,7 @@ window.__ModuleLoader__.load({
 
         ctx.slots.inject('sidebar.panellist', () =>
           ctx.slots.register(
-            { name: 'sidebar.panellist', id: 'server-console', order: 30, label: () => t('panel.title') },
+            { name: 'sidebar.panellist', id: 'ops-workbench', order: 30, label: () => t('panel.title') },
             PanelIcon,
           ),
         )
