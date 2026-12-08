@@ -5702,7 +5702,7 @@ window.__ModuleLoader__.load({
           ),
         )
         ctx.slots.inject('main', () =>
-          ctx.slots.register({ name: 'main', key: 'server-console' }, () => h(ServerConsolePanel, { t, localeCtx: ctx })),
+          ctx.slots.register({ name: 'main', key: 'ops-workbench' }, () => h(ServerConsolePanel, { t, localeCtx: ctx })),
         )
       },
     }
