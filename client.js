@@ -223,6 +223,17 @@ window.__ModuleLoader__.load({
       'logs.pickUnit': '选择一个服务单元',
       'logs.path': '文件',
       'agent.title': 'Agent 对话',
+      'context.addFile': '加到上下文（整个文件）',
+      'context.addLine': '加到上下文（当前行）',
+      'context.addRange': '加到上下文（选中行）',
+      'context.copyRef': '复制引用',
+      'context.copy': '复制',
+      'context.paste': '粘贴',
+      'context.copyPath': '复制路径',
+      'context.hint': '发送时附在消息里',
+      'context.remove': '移除',
+      'context.added': '已加到 Agent 上下文',
+      'context.copied': '已复制',
       'agent.preparing': '正在准备会话…',
       'agent.thinking': '思考过程',
       'agent.process': '思考与工具调用',
@@ -628,6 +639,17 @@ window.__ModuleLoader__.load({
       'logs.pickUnit': 'Select a service unit',
       'logs.path': 'File',
       'agent.title': 'Agent chat',
+      'context.addFile': 'Add whole file to context',
+      'context.addLine': 'Add this line to context',
+      'context.addRange': 'Add selected lines to context',
+      'context.copyRef': 'Copy reference',
+      'context.copy': 'Copy',
+      'context.paste': 'Paste',
+      'context.copyPath': 'Copy path',
+      'context.hint': 'Sent along with the message',
+      'context.remove': 'Remove',
+      'context.added': 'Added to the agent context',
+      'context.copied': 'Copied',
       'agent.preparing': 'Preparing session…',
       'agent.thinking': 'Reasoning',
       'agent.process': 'Reasoning & tools',
@@ -1213,6 +1235,16 @@ window.__ModuleLoader__.load({
       .sc-term-tab-x{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;opacity:.6;cursor:pointer}
       .sc-term-tab-x:hover{opacity:1;background:#2b3444}
       .sc-term-empty{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#6f7b8d;font-size:11px}
+      .sc-ctxmenu{position:fixed;z-index:200;min-width:190px;padding:4px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-base);box-shadow:0 10px 30px rgba(15,23,42,.22);display:flex;flex-direction:column;gap:2px}
+      .sc-ctxmenu-item{display:flex;align-items:center;gap:7px;padding:6px 9px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-primary);font-size:11.5px;text-align:left;cursor:pointer}
+      .sc-ctxmenu-item:hover{background:var(--dsw-alias-bg-layer-2)}
+      .sc-ctxmenu-sep{height:1px;margin:3px 4px;background:var(--dsw-alias-border-l1)}
+      .sc-ctx-chips{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 2px 7px}
+      .sc-ctx-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:2px 3px 2px 6px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:var(--dsw-alias-bg-layer-2);font-size:10.5px;color:var(--dsw-alias-label-secondary)}
+      .sc-ctx-chip-name{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .sc-ctx-chip-x{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;cursor:pointer;opacity:.7}
+      .sc-ctx-chip-x:hover{opacity:1;background:var(--dsw-alias-bg-layer-3)}
+      .sc-ctx-chips-hint{font-size:10px;color:var(--dsw-alias-label-tertiary)}
       .sc-term-caret{background:#7ee2a8;color:#0b0e13;border-radius:1px;animation:sc-term-blink 1.05s steps(1) infinite}
       @keyframes sc-term-blink{0%,55%{opacity:1}56%,100%{opacity:.18}}
       .sc-term-wait{color:#6f7b8d}
@@ -3002,12 +3034,35 @@ window.__ModuleLoader__.load({
       return URL.createObjectURL(new Blob([bytes], { type }))
     }
 
-    function FilesTab({ t, server, tick }) {
+    /**
+     * 1-based line numbers covered by a selection in the editor, so a right-click
+     * can turn a caret or a range into a context reference.
+     */
+    function selectionLines(text, start, end) {
+      const body = String(text ?? '')
+      const limit = body.length
+      const anchor = Math.max(0, Math.min(limit, Number(start) || 0))
+      const head = Math.max(0, Math.min(limit, Number(end) || 0))
+      const from = Math.min(anchor, head)
+      const to = Math.max(anchor, head)
+      const first = body.slice(0, from).split('\n').length
+      const extra = body.slice(from, to).match(/\n/g)?.length ?? 0
+      return { from: first, to: first + extra }
+    }
+
+    /** `ssh://user@host/path#L12-L24` — the reference the agent reads back. */
+    function contextRefUrl(server, ref) {
+      const suffix = ref?.from ? `#L${ref.from}${ref.to && ref.to !== ref.from ? `-L${ref.to}` : ''}` : ''
+      return `ssh://${server.username}@${server.host}${ref.path}${suffix}`
+    }
+
+    function FilesTab({ t, server, tick, onAddContext }) {
       const [dir, setDir] = useState({ path: '', loading: true, data: null, error: null })
       const [query, setQuery] = useState('')
       const [tabs, setTabs] = useState([])
       const [activePath, setActivePath] = useState(null)
       const [listWidth, setListWidth] = useState(() => loadLayoutNumber('server-console:file-list-width', 320, 180, 640))
+      const [contextMenu, setContextMenu] = useState(null)
       const [prompt, setPrompt] = useState(null)
       const [removing, setRemoving] = useState(null)
       const [uploading, setUploading] = useState(null)
@@ -3304,11 +3359,177 @@ window.__ModuleLoader__.load({
         return items
       }, [dir.data])
 
+      useEffect(() => {
+        if (!contextMenu) return undefined
+        const close = (event) => {
+          if (event?.target?.closest?.('.sc-ctxmenu')) return
+          setContextMenu(null)
+        }
+        const onKey = (event) => {
+          if (event.key === 'Escape') setContextMenu(null)
+        }
+        window.addEventListener('pointerdown', close, true)
+        window.addEventListener('keydown', onKey, true)
+        window.addEventListener('scroll', close, true)
+        return () => {
+          window.removeEventListener('pointerdown', close, true)
+          window.removeEventListener('keydown', onKey, true)
+          window.removeEventListener('scroll', close, true)
+        }
+      }, [contextMenu])
+
+      const addContext = (entry, from, to) => {
+        onAddContext?.({ path: entry.path, name: entry.name ?? entry.path.split('/').pop(), from: from ?? null, to: to ?? null })
+        showNotice(`${t('context.added')} · ${entry.name ?? entry.path}${from ? `:${from}${to && to !== from ? `-${to}` : ''}` : ''}`)
+      }
+
+      const copyRef = async (entry, from, to) => {
+        const value = contextRefUrl(server, { path: entry.path, from, to })
+        try {
+          await navigator.clipboard.writeText(value)
+          showNotice(`${t('context.copied')} · ${value}`)
+        } catch {
+          showNotice(value)
+        }
+      }
+
+      const copySelection = async () => {
+        const area = codeRef.current
+        if (!area) return
+        const value = (area.value ?? '').slice(area.selectionStart ?? 0, area.selectionEnd ?? 0)
+        if (!value) return
+        try {
+          await navigator.clipboard.writeText(value)
+          showNotice(t('context.copied'))
+        } catch (error) {
+          showNotice(error.message, 'error')
+        }
+      }
+
+      const pasteIntoEditor = async () => {
+        const area = codeRef.current
+        const tab = tabs.find((item) => item.path === activePath)
+        if (!area || !tab) return
+        try {
+          const clip = await navigator.clipboard.readText()
+          if (!clip) return
+          const start = area.selectionStart ?? 0
+          const end = area.selectionEnd ?? start
+          const next = `${tab.text.slice(0, start)}${clip}${tab.text.slice(end)}`
+          patchTab(tab.path, (item) => ({ text: next, dirty: next !== item.original }))
+          requestAnimationFrame(() => {
+            area.focus()
+            area.selectionStart = start + clip.length
+            area.selectionEnd = start + clip.length
+          })
+        } catch (error) {
+          showNotice(error.message, 'error')
+        }
+      }
+
+      const openEditorMenu = (event, tab) => {
+        event.preventDefault()
+        const area = codeRef.current
+        let from = 1
+        let to = 1
+        if (area) {
+          const start = area.selectionStart ?? 0
+          const end = area.selectionEnd ?? start
+          const range = selectionLines(tab.text, start, end)
+          from = range.from
+          to = range.to
+        }
+        setContextMenu({ x: event.clientX, y: event.clientY, path: tab.path, name: tab.name, from, to, kind: from === to ? 'line' : 'range' })
+      }
+
+      const contextMenuView = contextMenu
+        ? h('div', {
+            className: 'sc-ctxmenu',
+            role: 'menu',
+            style: {
+              left: `${Math.max(8, Math.min(contextMenu.x, (window.innerWidth || 1200) - 214))}px`,
+              top: `${Math.max(8, Math.min(contextMenu.y, (window.innerHeight || 800) - 132))}px`,
+            },
+            onContextMenu: (event) => event.preventDefault(),
+          },
+            contextMenu.kind !== 'file'
+              ? h('button', {
+                  className: 'sc-ctxmenu-item',
+                  role: 'menuitem',
+                  onPointerDown: (event) => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    void copySelection()
+                    setContextMenu(null)
+                  },
+                }, h(Icon, { name: 'copy', size: 12 }), t('context.copy'))
+              : null,
+            contextMenu.kind !== 'file'
+              ? h('button', {
+                  className: 'sc-ctxmenu-item',
+                  role: 'menuitem',
+                  onPointerDown: (event) => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    void pasteIntoEditor()
+                    setContextMenu(null)
+                  },
+                }, h(Icon, { name: 'edit', size: 12 }), t('context.paste'))
+              : null,
+            contextMenu.kind !== 'file' ? h('div', { className: 'sc-ctxmenu-sep' }) : null,
+            contextMenu.from
+              ? h('button', {
+                  className: 'sc-ctxmenu-item',
+                  role: 'menuitem',
+                  onPointerDown: (event) => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    addContext(contextMenu, contextMenu.from, contextMenu.to)
+                    setContextMenu(null)
+                  },
+                },
+                  h(Icon, { name: 'plus', size: 12 }),
+                  `${t(contextMenu.kind === 'line' ? 'context.addLine' : 'context.addRange')} · ${contextMenu.from}${contextMenu.to !== contextMenu.from ? `-${contextMenu.to}` : ''}`,
+                )
+              : null,
+            h('button', {
+              className: 'sc-ctxmenu-item',
+              role: 'menuitem',
+              onPointerDown: (event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                addContext(contextMenu, null, null)
+                setContextMenu(null)
+              },
+            }, h(Icon, { name: 'file', size: 12 }), t('context.addFile')),
+            h('button', {
+              className: 'sc-ctxmenu-item',
+              role: 'menuitem',
+              onPointerDown: (event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                if (contextMenu.from) void copyRef(contextMenu, contextMenu.from, contextMenu.to)
+                else void copyRef(contextMenu, null, null)
+                setContextMenu(null)
+              },
+            }, h(Icon, { name: 'copy', size: 12 }), contextMenu.from ? t('context.copyRef') : t('context.copyPath')),
+          )
+        : null
+
       const rowOf = (entry) => {
         const isDir = entry.type === 'dir' || entry.linkType === 'dir'
         const broken = entry.linkType === 'broken'
         const open = tabs.find((tab) => tab.path === entry.path)
-        return h('tr', { key: entry.path, className: open ? 'is-open' : undefined },
+        return h('tr', {
+          key: entry.path,
+          className: open ? 'is-open' : undefined,
+          onContextMenu: isDir || broken
+            ? undefined
+            : (event) => {
+                event.preventDefault()
+                setContextMenu({ x: event.clientX, y: event.clientY, path: entry.path, name: entry.name, from: null, to: null, kind: 'file' })
+              },
+        },
           h('td', null,
             h('div', { className: 'sc-file-name' },
               h('span', { className: `sc-file-icon${isDir ? ' is-dir' : ''}` }, h(Icon, { name: isDir ? 'folder' : 'file', size: 14 })),
@@ -3461,6 +3682,7 @@ window.__ModuleLoader__.load({
                           const gutter = gutterRef.current
                           if (gutter) gutter.scrollTop = event.currentTarget.scrollTop
                         },
+                        onContextMenu: (event) => openEditorMenu(event, activeTab),
                         onKeyDown: (event) => {
                           if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
                             event.preventDefault()
@@ -3561,6 +3783,7 @@ window.__ModuleLoader__.load({
             dragOver ? h('div', { className: 'sc-drop-veil' }, t('files.dropHere')) : null,
           ),
         ),
+        contextMenuView,
         prompt ? h(Modal, {
           title: prompt.kind === 'mkdir' ? t('files.newFolderTitle') : t('files.renameTitle'),
           onClose: () => setPrompt(null),
@@ -4987,7 +5210,7 @@ window.__ModuleLoader__.load({
       return options
     }
 
-    function AgentPanel({ t, server, dshCtx, width = 340, workspaceDir = '' }) {
+    function AgentPanel({ t, server, dshCtx, width = 340, workspaceDir = '', contextRefs = [], onRemoveContext, onClearContext }) {
       const sessions = dshCtx.sessions
       const remote = dshCtx.remote
       const fileUpload = dshCtx.fileUpload
@@ -5220,7 +5443,8 @@ window.__ModuleLoader__.load({
         const text = draft.trim()
         const readyAttachments = attachments.filter((item) => item.status === 'ready' && item.receiptId)
         const uploading = attachments.some((item) => item.status === 'uploading')
-        if ((!text && readyAttachments.length === 0) || !binding || sending || uploading) return
+        const refs = contextRefs ?? []
+        if ((!text && readyAttachments.length === 0 && refs.length === 0) || !binding || sending || uploading) return
         setSending(true)
         setError(null)
         try {
@@ -5233,13 +5457,18 @@ window.__ModuleLoader__.load({
           }
           const first = binding.session.getSnapshot().blank || !items.some((item) => item.kind === 'user')
           const context = `当前绑定服务器：${server.name}（${server.username}@${server.host}:${server.port}，连接 id: ${server.id}）。需要服务器信息时请调用 server_console 工具；只做只读操作，不要修改服务器。`
-          const promptText = first ? `${context}${text ? `\n\n${text}` : ''}` : text
+          const refLines = refs.map((ref) => `- ${contextRefUrl(server, ref)}`)
+          const refBlock = refLines.length
+            ? `${text ? '\n\n' : ''}上下文文件：\n${refLines.join('\n')}`
+            : ''
+          const promptText = first ? `${context}${text ? `\n\n${text}` : ''}${refBlock}` : `${text}${refBlock}`
           const content = promptText ? [{ type: 'text', text: promptText }] : []
           for (const attachment of readyAttachments) content.push({ type: 'file', receiptId: attachment.receiptId })
           const result = await binding.session.prompt(content, 'queue')
           if (!result.ok) throw new Error(result.error.message)
           setDraft('')
           setAttachments([])
+          onClearContext?.()
           stickRef.current = true
         } catch (cause) {
           setError(cause.message)
@@ -5363,6 +5592,21 @@ window.__ModuleLoader__.load({
                 event.target.value = ''
               },
             }),
+            contextRefs.length > 0
+              ? h('div', { className: 'sc-ctx-chips' },
+                  contextRefs.map((ref) => h('div', { key: ref.key, className: 'sc-ctx-chip', title: `${ref.path}${ref.from ? `:${ref.from}${ref.to && ref.to !== ref.from ? `-${ref.to}` : ''}` : ''}` },
+                    h(Icon, { name: 'file', size: 11 }),
+                    h('span', { className: 'sc-ctx-chip-name' }, `${ref.name}${ref.from ? `:${ref.from}${ref.to && ref.to !== ref.from ? `-${ref.to}` : ''}` : ''}`),
+                    h('button', {
+                      className: 'sc-ctx-chip-x',
+                      title: t('context.remove'),
+                      'aria-label': `${t('context.remove')} ${ref.name}`,
+                      onClick: () => onRemoveContext?.(ref.key),
+                    }, h(Icon, { name: 'close', size: 10 })),
+                  )),
+                  h('span', { className: 'sc-ctx-chips-hint' }, t('context.hint')),
+                )
+              : null,
             attachments.length > 0
               ? h('div', { className: 'sc-agent-attachments' },
                   attachments.map((file) => h('div', { key: file.id, className: `sc-agent-file${file.status === 'error' ? ' is-error' : ''}`, title: file.error || file.name },
@@ -5495,6 +5739,7 @@ window.__ModuleLoader__.load({
       const [agentWidth, setAgentWidth] = useState(() => loadLayoutNumber('server-console:agent-width', 340, 280, 640))
       const [filesWidth, setFilesWidth] = useState(() => loadLayoutNumber('server-console:files-width', 400, 280, 1600))
       const [termHeight, setTermHeight] = useState(() => loadLayoutNumber('server-console:term-height', 300, 120, 760))
+      const [contextRefs, setContextRefs] = useState([])
       const [dialog, setDialog] = useState(null)
       const [deleting, setDeleting] = useState(null)
       const [logUnit, setLogUnit] = useState('')
@@ -5617,6 +5862,22 @@ window.__ModuleLoader__.load({
         loadConnections()
       }, [loadConnections])
 
+      useEffect(() => {
+        setContextRefs([])
+      }, [selectedId])
+
+      const addContextRef = useCallback((ref) => {
+        if (!ref?.path) return
+        const key = `${ref.path}#${ref.from ?? ''}-${ref.to ?? ''}`
+        setContextRefs((current) => (current.some((item) => item.key === key) ? current : [...current, { ...ref, key }]))
+      }, [])
+
+      const removeContextRef = useCallback((key) => {
+        setContextRefs((current) => current.filter((item) => item.key !== key))
+      }, [])
+
+      const clearContextRefs = useCallback(() => setContextRefs([]), [])
+
       const selected = connections?.find((item) => item.id === selectedId) ?? null
       const statusOf = useCallback((id) => statuses[id]?.state, [statuses])
       const setStatus = useCallback((id, status) => {
@@ -5662,7 +5923,17 @@ window.__ModuleLoader__.load({
         { className: 'sc-root' },
         h('style', null, CSS),
         selected
-          ? h(AgentPanel, { key: selected.id, t, server: selected, dshCtx: localeCtx, width: agentWidth, workspaceDir })
+          ? h(AgentPanel, {
+              key: selected.id,
+              t,
+              server: selected,
+              dshCtx: localeCtx,
+              width: agentWidth,
+              workspaceDir,
+              contextRefs,
+              onRemoveContext: removeContextRef,
+              onClearContext: clearContextRefs,
+            })
           : null,
         selected
           ? h('div', {
@@ -5745,7 +6016,7 @@ window.__ModuleLoader__.load({
                 h(TabBoundary, {
                   fallback: (error) => h(ErrorBox, { message: `${t('error.tabFailed')}: ${error?.message ?? String(error)}` }),
                 },
-                  h(FilesTab, { key: `${selected.id}:${selected.revision ?? 0}`, t, server: selected, tick }),
+                  h(FilesTab, { key: `${selected.id}:${selected.revision ?? 0}`, t, server: selected, tick, onAddContext: addContextRef }),
                 ),
               ),
               h('div', {
