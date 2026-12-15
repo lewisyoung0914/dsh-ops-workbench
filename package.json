@@ -1,7 +1,6 @@
 {
   "name": "dsh-ops-workbench",
-  "version": "1.6.0",
-  "private": true,
+  "version": "1.6.1",
   "type": "module",
   "description": "Ops Workbench for DeepSeek Harness: host metrics, systemd services, Kubernetes and Docker resources, an SFTP file browser with a tabbed editor, an interactive terminal, QPS and error logs, in a four-column panel.",
   "keywords": [
@@ -17,13 +16,13 @@
     "docker",
     "kubernetes"
   ],
-  "homepage": "https://github.com/lewisyoung0914/dsh-server-console#readme",
+  "homepage": "https://github.com/lewisyoung0914/dsh-ops-workbench#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lewisyoung0914/dsh-server-console.git"
+    "url": "git+https://github.com/lewisyoung0914/dsh-ops-workbench.git"
   },
   "bugs": {
-    "url": "https://github.com/lewisyoung0914/dsh-server-console/issues"
+    "url": "https://github.com/lewisyoung0914/dsh-ops-workbench/issues"
   },
   "author": "lewisyoung0914",
   "license": "MIT",

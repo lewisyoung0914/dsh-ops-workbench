@@ -5198,16 +5198,16 @@ window.__ModuleLoader__.load({
         : typeof home === 'string' && home.trim()
           ? `${home.replace(/[\\/]+$/, '')}/server-console-sessions`
           : ''
-      if (!cwd) return {}
-      const options = { cwd }
+      if (!cwd) return { options: {}, fallback: {} }
       try {
         const created = await remote?.workspace?.create({ path: cwd })
-        const workspaceId = created?.value?.workspace?.workspaceId
-        if (created?.ok && typeof workspaceId === 'string') options.workspaceId = workspaceId
+        const workspaceId = created?.ok ? created.value?.workspace?.workspaceId : undefined
+        // `session.create` takes a workspace or a cwd, never both.
+        if (typeof workspaceId === 'string') return { options: { workspaceId }, fallback: { cwd } }
       } catch {
         // An unregistered workspace still groups by cwd; never block the session on it.
       }
-      return options
+      return { options: { cwd }, fallback: {} }
     }
 
     function AgentPanel({ t, server, dshCtx, width = 340, workspaceDir = '', contextRefs = [], onRemoveContext, onClearContext }) {
@@ -5290,14 +5290,14 @@ window.__ModuleLoader__.load({
             try { await sessions.refresh() } catch {}
             return result.value.sessionId
           }
-          const options = await agentSessionOptions(remote, workspaceDir)
+          const { options, fallback } = await agentSessionOptions(remote, workspaceDir)
           let id
           try {
             id = await create(options)
           } catch (cause) {
             // A Host that rejects the dedicated workspace still gets a usable session.
-            if (!options.cwd) throw cause
-            id = await create({})
+            if (!fallback.cwd) throw cause
+            id = await create(fallback)
           }
           record(id)
           return id
@@ -6166,7 +6166,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'sessions', 'remote', 'remote.permissionPresets', 'fileUpload'],
+      inject: ['slots', 'locale', 'sessions', 'remote', 'remote.permissionPresets', 'remote.userQuestions', 'remote.session', 'remote.workspace', 'fileUpload'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, 'zh', zh), 'server-console: locale zh')
         ctx.effect(() => ctx.locale.register(NS, 'en', en), 'server-console: locale en')
