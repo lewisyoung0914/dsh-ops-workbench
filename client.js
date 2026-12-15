@@ -4605,6 +4605,18 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /**
+     * Next agent-history entry after removing one recorded session id.
+     * Only the plugin's own pointer is dropped; the DSH Session is untouched.
+     */
+    function dropAgentHistory(entry, id) {
+      const recorded = Array.isArray(entry?.ids) ? entry.ids : []
+      const ids = recorded.filter((item) => typeof item === 'string' && item !== id)
+      const previous = typeof entry?.active === 'string' ? entry.active : null
+      const keepsPrevious = previous !== null && previous !== id && ids.includes(previous)
+      return { ids, active: keepsPrevious ? previous : (ids[0] ?? null) }
+    }
+
     function renderInline(text, keyPrefix = 'inline') {
       const source = String(text ?? '')
       const pattern = /(`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|\[[^\]\n]+\]\([^)\s]+\)|\*[^*\n]+\*|_[^_\n]+_)/g
