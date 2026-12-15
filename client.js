@@ -5426,6 +5426,9 @@ window.__ModuleLoader__.load({
         setClearArmed(false)
         const next = dropAgentHistory(entry, id)
         setMap((current) => ({ ...current, [server.id]: { ids: next.ids, active: next.active } }))
+        // The dropdown only exists above one entry; drop the open flag with it,
+        // otherwise it pops open again once a new session makes it two.
+        if (next.ids.length <= 1) setHistoryOpen(false)
         if (id === sessionId) {
           setSessionId(next.active)
           setDraft('')
