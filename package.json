@@ -1,6 +1,6 @@
 {
   "name": "dsh-ops-workbench",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "type": "module",
   "description": "Ops Workbench for DeepSeek Harness: host metrics, systemd services, Kubernetes and Docker resources, an SFTP file browser with a tabbed editor, an interactive terminal, QPS and error logs, in a four-column panel.",
   "keywords": [
@@ -42,7 +42,8 @@
     "lib",
     "cordis.patch.yml",
     "locale/*.json",
-    "docs",
+    "docs/DETAIL.md",
+    "docs/screenshots",
     "assets/icon-180.png",
     "screenshots.json",
     "icon.svg"
