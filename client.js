@@ -241,6 +241,11 @@ window.__ModuleLoader__.load({
       'agent.toolResult': '工具结果',
       'agent.copy': '复制',
       'agent.history': '历史对话',
+      'agent.removeHistory': '从历史移除',
+      'agent.clearHistory': '清空历史',
+      'agent.clearHistoryConfirm': '确认清空',
+      'agent.historyRemoved': '已从历史移除',
+      'agent.historyCleared': '已清空历史',
       'agent.newSession': '新对话',
       'agent.attachFile': '添加文件',
       'agent.uploading': '上传中',
@@ -657,6 +662,11 @@ window.__ModuleLoader__.load({
       'agent.toolResult': 'Tool result',
       'agent.copy': 'Copy',
       'agent.history': 'Conversation history',
+      'agent.removeHistory': 'Remove from history',
+      'agent.clearHistory': 'Clear history',
+      'agent.clearHistoryConfirm': 'Confirm clear',
+      'agent.historyRemoved': 'Removed from history',
+      'agent.historyCleared': 'History cleared',
       'agent.newSession': 'New conversation',
       'agent.attachFile': 'Attach file',
       'agent.uploading': 'Uploading',
@@ -874,6 +884,15 @@ window.__ModuleLoader__.load({
       .sc-agent-history-item.is-active{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,transparent)}
       .sc-agent-history-check{display:inline-flex;width:14px;flex:none;color:var(--dsw-alias-brand-primary)}
       .sc-agent-history-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .sc-agent-history-row{display:flex;align-items:center;gap:2px;padding-right:2px}
+      .sc-agent-history-row .sc-agent-history-item{flex:1;min-width:0}
+      .sc-agent-history-remove{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;flex:none;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);opacity:0}
+      .sc-agent-history-row:hover .sc-agent-history-remove,.sc-agent-history-remove:focus-visible{opacity:1}
+      .sc-agent-history-remove:hover{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 12%,transparent);color:var(--dsw-alias-state-error-primary)}
+      .sc-agent-history-clear{width:100%;margin-top:3px;padding:5px 7px;border:0;border-top:1px solid var(--dsw-alias-border-l1);border-radius:0;background:transparent;color:var(--dsw-alias-label-secondary);font-size:11px;text-align:left}
+      .sc-agent-history-clear:hover{color:var(--dsw-alias-state-error-primary)}
+      .sc-agent-history-confirm{display:flex;gap:4px;margin-top:3px;padding:4px 5px 2px;border-top:1px solid var(--dsw-alias-border-l1)}
+      .sc-agent-history-confirm .sc-btn{flex:1;font-size:11px;padding:4px 6px}
       .sc-agent-attachments{display:flex;flex-wrap:wrap;gap:4px;padding:0 2px 6px}
       .sc-agent-file{display:flex;align-items:center;gap:4px;max-width:100%;padding:4px 5px 4px 7px;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;background:var(--dsw-alias-bg-layer-2);font-size:10.5px;color:var(--dsw-alias-label-secondary)}
       .sc-agent-file.is-error{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 45%,transparent);color:var(--dsw-alias-state-error-primary)}
@@ -5222,7 +5241,7 @@ window.__ModuleLoader__.load({
       return { options: { cwd }, fallback: {} }
     }
 
-    function AgentPanel({ t, server, dshCtx, width = 340, workspaceDir = '', contextRefs = [], onRemoveContext, onClearContext }) {
+    function AgentPanel({ t, server, dshCtx, width = 340, workspaceDir = '', contextRefs = [], onRemoveContext, onClearContext, onToast }) {
       const sessions = dshCtx.sessions
       const remote = dshCtx.remote
       const fileUpload = dshCtx.fileUpload
@@ -5243,6 +5262,7 @@ window.__ModuleLoader__.load({
       const [elapsed, setElapsed] = useState(0)
       const [attachments, setAttachments] = useState([])
       const [historyOpen, setHistoryOpen] = useState(false)
+      const [clearArmed, setClearArmed] = useState(false)
       const [, setHistoryTick] = useState(0)
       const creatingRef = useRef(false)
       const logRef = useRef(null)
@@ -5267,10 +5287,14 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         if (!historyOpen) return undefined
-        const onPointer = (event) => {
-          if (historyRef.current && !historyRef.current.contains(event.target)) setHistoryOpen(false)
+        const close = () => {
+          setHistoryOpen(false)
+          setClearArmed(false)
         }
-        const onKey = (event) => { if (event.key === 'Escape') setHistoryOpen(false) }
+        const onPointer = (event) => {
+          if (historyRef.current && !historyRef.current.contains(event.target)) close()
+        }
+        const onKey = (event) => { if (event.key === 'Escape') close() }
         document.addEventListener('pointerdown', onPointer)
         document.addEventListener('keydown', onKey)
         return () => {
@@ -5395,6 +5419,29 @@ window.__ModuleLoader__.load({
         setSessionId(id)
         setDraft('')
         setAttachments([])
+      }
+
+      // Dropping a pointer only: the DSH Session, its log and its messages stay intact.
+      const removeHistory = (id) => {
+        setClearArmed(false)
+        const next = dropAgentHistory(entry, id)
+        setMap((current) => ({ ...current, [server.id]: { ids: next.ids, active: next.active } }))
+        if (id === sessionId) {
+          setSessionId(next.active)
+          setDraft('')
+          setAttachments([])
+        }
+        onToast?.(t('agent.historyRemoved'))
+      }
+
+      const clearHistory = () => {
+        setClearArmed(false)
+        setHistoryOpen(false)
+        setMap((current) => ({ ...current, [server.id]: { ids: [], active: null } }))
+        setSessionId(null)
+        setDraft('')
+        setAttachments([])
+        onToast?.(t('agent.historyCleared'))
       }
 
       const addFiles = async (fileList) => {
@@ -5529,16 +5576,32 @@ window.__ModuleLoader__.load({
               historyOpen
                 ? h('div', { className: 'sc-agent-history-menu', role: 'menu' },
                     h('div', { className: 'sc-agent-history-title' }, t('agent.history')),
-                    historyIds.map((id) => h('button', {
-                      key: id,
-                      className: `sc-agent-history-item${id === sessionId ? ' is-active' : ''}`,
-                      role: 'menuitemradio',
-                      'aria-checked': id === sessionId ? 'true' : 'false',
-                      onClick: () => switchSession(id),
-                    },
-                      h('span', { className: 'sc-agent-history-check' }, id === sessionId ? h(Icon, { name: 'check', size: 12 }) : null),
-                      h('span', { className: 'sc-agent-history-label' }, titleOf(id)),
+                    historyIds.map((id) => h('div', { key: id, className: 'sc-agent-history-row' },
+                      h('button', {
+                        className: `sc-agent-history-item${id === sessionId ? ' is-active' : ''}`,
+                        role: 'menuitemradio',
+                        'aria-checked': id === sessionId ? 'true' : 'false',
+                        onClick: () => switchSession(id),
+                      },
+                        h('span', { className: 'sc-agent-history-check' }, id === sessionId ? h(Icon, { name: 'check', size: 12 }) : null),
+                        h('span', { className: 'sc-agent-history-label' }, titleOf(id)),
+                      ),
+                      h('button', {
+                        className: 'sc-agent-history-remove',
+                        title: t('agent.removeHistory'),
+                        'aria-label': `${t('agent.removeHistory')} ${titleOf(id)}`,
+                        onClick: () => removeHistory(id),
+                      }, h(Icon, { name: 'trash', size: 12 })),
                     )),
+                    clearArmed
+                      ? h('div', { className: 'sc-agent-history-confirm' },
+                          h('button', { className: 'sc-btn primary', onClick: clearHistory }, t('agent.clearHistoryConfirm')),
+                          h('button', { className: 'sc-btn', onClick: () => setClearArmed(false) }, t('common.cancel')),
+                        )
+                      : h('button', {
+                          className: 'sc-agent-history-clear',
+                          onClick: () => setClearArmed(true),
+                        }, t('agent.clearHistory')),
                   )
                 : null,
             )
@@ -5945,6 +6008,7 @@ window.__ModuleLoader__.load({
               contextRefs,
               onRemoveContext: removeContextRef,
               onClearContext: clearContextRefs,
+              onToast: showToast,
             })
           : null,
         selected
