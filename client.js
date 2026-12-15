@@ -888,11 +888,15 @@ window.__ModuleLoader__.load({
       .sc-agent-history-row .sc-agent-history-item{flex:1;min-width:0}
       .sc-agent-history-remove{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;flex:none;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);opacity:0}
       .sc-agent-history-row:hover .sc-agent-history-remove,.sc-agent-history-remove:focus-visible{opacity:1}
+      .sc-agent-history-row:focus-within .sc-agent-history-remove{opacity:1}
+      .sc-agent-history-row:hover .sc-agent-history-remove:disabled{opacity:.3;cursor:not-allowed}
       .sc-agent-history-remove:hover{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 12%,transparent);color:var(--dsw-alias-state-error-primary)}
       .sc-agent-history-clear{width:100%;margin-top:3px;padding:5px 7px;border:0;border-top:1px solid var(--dsw-alias-border-l1);border-radius:0;background:transparent;color:var(--dsw-alias-label-secondary);font-size:11px;text-align:left}
       .sc-agent-history-clear:hover{color:var(--dsw-alias-state-error-primary)}
+      .sc-agent-history-clear:disabled{opacity:.45;cursor:not-allowed}
       .sc-agent-history-confirm{display:flex;gap:4px;margin-top:3px;padding:4px 5px 2px;border-top:1px solid var(--dsw-alias-border-l1)}
       .sc-agent-history-confirm .sc-btn{flex:1;font-size:11px;padding:4px 6px}
+      @media (hover: none){.sc-agent-history-row .sc-agent-history-remove{opacity:1}}
       .sc-agent-attachments{display:flex;flex-wrap:wrap;gap:4px;padding:0 2px 6px}
       .sc-agent-file{display:flex;align-items:center;gap:4px;max-width:100%;padding:4px 5px 4px 7px;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;background:var(--dsw-alias-bg-layer-2);font-size:10.5px;color:var(--dsw-alias-label-secondary)}
       .sc-agent-file.is-error{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 45%,transparent);color:var(--dsw-alias-state-error-primary)}
@@ -4636,6 +4640,15 @@ window.__ModuleLoader__.load({
       return { ids, active: keepsPrevious ? previous : (ids[0] ?? null) }
     }
 
+    /**
+     * Whether one history row may be removed right now. Dropping the active row
+     * switches the panel away from its Session, which would detach a running
+     * turn: its 停止 button disappears with the panel.
+     */
+    function canRemoveHistoryEntry(id, sessionId, busy) {
+      return !(busy === true && id === sessionId)
+    }
+
     function renderInline(text, keyPrefix = 'inline') {
       const source = String(text ?? '')
       const pattern = /(`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|\[[^\]\n]+\]\([^)\s]+\)|\*[^*\n]+\*|_[^_\n]+_)/g
@@ -5352,15 +5365,17 @@ window.__ModuleLoader__.load({
       }, [sessionId, createSession])
 
       useEffect(() => {
-        if (!sessionId) return undefined
-        let cancelled = false
-        let reference
-        const disposers = []
+        // Reset before the guard: a cleared session must not keep showing the
+        // previous conversation on a released binding.
         setBinding(null)
         setSnapshot(null)
         setWindowState(null)
         setQuestions([])
         setError(null)
+        if (!sessionId) return undefined
+        let cancelled = false
+        let reference
+        const disposers = []
         const start = async () => {
           try {
             reference = sessions.retain(sessionId, { source: 'controllerOperation' })
@@ -5411,6 +5426,7 @@ window.__ModuleLoader__.load({
       const switchSession = (id) => {
         if (!id) return
         setHistoryOpen(false)
+        setClearArmed(false)
         if (id === sessionId) return
         setMap((current) => ({
           ...current,
@@ -5574,7 +5590,10 @@ window.__ModuleLoader__.load({
                 title: t('agent.history'),
                 'aria-label': t('agent.history'),
                 'aria-expanded': historyOpen ? 'true' : 'false',
-                onClick: () => setHistoryOpen((value) => !value),
+                onClick: () => {
+                  setHistoryOpen((value) => !value)
+                  setClearArmed(false)
+                },
               }, h(Icon, { name: 'history', size: 14 })),
               historyOpen
                 ? h('div', { className: 'sc-agent-history-menu', role: 'menu' },
@@ -5593,16 +5612,18 @@ window.__ModuleLoader__.load({
                         className: 'sc-agent-history-remove',
                         title: t('agent.removeHistory'),
                         'aria-label': `${t('agent.removeHistory')} ${titleOf(id)}`,
+                        disabled: !canRemoveHistoryEntry(id, sessionId, busy),
                         onClick: () => removeHistory(id),
                       }, h(Icon, { name: 'trash', size: 12 })),
                     )),
                     clearArmed
                       ? h('div', { className: 'sc-agent-history-confirm' },
-                          h('button', { className: 'sc-btn primary', onClick: clearHistory }, t('agent.clearHistoryConfirm')),
+                          h('button', { className: 'sc-btn primary', disabled: busy, onClick: clearHistory }, t('agent.clearHistoryConfirm')),
                           h('button', { className: 'sc-btn', onClick: () => setClearArmed(false) }, t('common.cancel')),
                         )
                       : h('button', {
                           className: 'sc-agent-history-clear',
+                          disabled: busy,
                           onClick: () => setClearArmed(true),
                         }, t('agent.clearHistory')),
                   )

@@ -104,3 +104,34 @@ test('a missing or malformed entry is treated as empty history', () => {
   assert.deepEqual(dropAgentHistory(undefined, 'a'), { ids: [], active: null })
   assert.deepEqual(dropAgentHistory({ ids: 'nope', active: 42 }, 'a'), { ids: [], active: null })
 })
+
+test('the active row cannot be removed while its turn is running', () => {
+  const canRemoveHistoryEntry = extractFunction('canRemoveHistoryEntry')
+  assert.equal(canRemoveHistoryEntry('a', 'a', true), false)
+})
+
+test('other rows stay removable while a turn is running', () => {
+  const canRemoveHistoryEntry = extractFunction('canRemoveHistoryEntry')
+  assert.equal(canRemoveHistoryEntry('b', 'a', true), true)
+})
+
+test('the active row is removable while idle', () => {
+  const canRemoveHistoryEntry = extractFunction('canRemoveHistoryEntry')
+  assert.equal(canRemoveHistoryEntry('a', 'a', false), true)
+})
+
+// Regression guard for the stale-binding bug: with no session the effect must
+// still clear the panel's session state, or the removed conversation stays on
+// screen with a live composer bound to a released session handle.
+test('the binding effect clears session state before the no-session guard', () => {
+  const marker = '}, [sessionId, sessions, retryKey])'
+  const end = source.indexOf(marker)
+  assert.ok(end > 0, 'the session binding effect must exist')
+  const start = source.lastIndexOf('useEffect(', end)
+  const body = source.slice(start, end)
+  const reset = body.indexOf('setBinding(null)')
+  const guard = body.indexOf('if (!sessionId) return undefined')
+  assert.ok(reset > 0, 'the effect must reset the binding')
+  assert.ok(guard > 0, 'the effect must keep its no-session guard')
+  assert.ok(reset < guard, 'setBinding(null) must run before the no-session guard')
+})
