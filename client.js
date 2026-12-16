@@ -865,9 +865,12 @@ window.__ModuleLoader__.load({
       .sc-rail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 14px 8px}
       .sc-eyebrow{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dsw-alias-label-secondary)}
       .sc-rail-list{flex:1;min-height:0;overflow:auto;padding:4px 8px 10px;display:flex;flex-direction:column;gap:2px}
-      .sc-server{appearance:none;border:0;background:transparent;color:inherit;font:inherit;width:100%;text-align:left;display:flex;gap:9px;padding:9px 10px;border-radius:9px;cursor:pointer;align-items:flex-start;transition:background .12s ease}
-      .sc-server:hover{background:var(--dsw-alias-bg-layer-2)}
-      .sc-server.is-active{background:var(--dsw-alias-bg-layer-1);box-shadow:inset 0 0 0 1px var(--dsw-alias-border-l2)}
+      .sc-server-row{display:flex;align-items:flex-start;gap:2px;border-radius:9px;transition:background .12s ease}
+      .sc-server-row:hover{background:var(--dsw-alias-bg-layer-2)}
+      .sc-server-row.is-active{background:var(--dsw-alias-bg-layer-1);box-shadow:inset 0 0 0 1px var(--dsw-alias-border-l2)}
+      .sc-server{appearance:none;border:0;background:transparent;color:inherit;font:inherit;flex:1;min-width:0;text-align:left;display:flex;gap:9px;padding:9px 10px;border-radius:9px;cursor:pointer;align-items:flex-start}
+      .sc-server-edit{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;margin:6px 6px 0 0;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
+      .sc-server-edit:hover{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary)}
       .sc-dot{width:7px;height:7px;border-radius:50%;background:var(--dsw-alias-state-idle-primary);flex:none;margin-top:5px}
       .sc-dot.is-online{background:var(--dsw-alias-state-success-primary)}
       .sc-dot.is-offline{background:var(--dsw-alias-state-error-primary)}
@@ -6105,15 +6108,38 @@ window.__ModuleLoader__.load({
                   { className: 'sc-rail-list' },
                   connections.map((connection) =>
                     h(
-                      'button',
-                      { key: connection.id, className: `sc-server${connection.id === selectedId ? ' is-active' : ''}`, title: `${connection.name} · ${statusText(t, statusOf(connection.id))}`, 'aria-current': connection.id === selectedId ? 'true' : undefined, 'aria-label': `${connection.name}, ${statusText(t, statusOf(connection.id))}`, onClick: () => { setSelectedId(connection.id); setTab('overview'); setLogUnit('') } },
-                      h(Dot, { status: statusOf(connection.id) }),
-                      h(
-                        'div',
-                        { style: { minWidth: 0, flex: 1 } },
-                        h('div', { className: 'sc-server-name' }, connection.name),
-                        h('div', { className: 'sc-server-meta' }, `${connection.username}@${connection.host}:${connection.port}${statusOf(connection.id) && statusOf(connection.id) !== 'unknown' ? ` · ${statusText(t, statusOf(connection.id))}` : ''}`),
+                      'div',
+                      { key: connection.id, className: `sc-server-row${connection.id === selectedId ? ' is-active' : ''}` },
+                      h('button', {
+                        className: 'sc-server',
+                        title: `${connection.name} · ${statusText(t, statusOf(connection.id))}`,
+                        'aria-current': connection.id === selectedId ? 'true' : undefined,
+                        'aria-label': `${connection.name}, ${statusText(t, statusOf(connection.id))}`,
+                        onClick: () => {
+                          setSelectedId(connection.id)
+                          setTab('overview')
+                          setLogUnit('')
+                          if (mainCollapsed) setMainCollapsed(false)
+                        },
+                      },
+                        h(Dot, { status: statusOf(connection.id) }),
+                        h(
+                          'div',
+                          { style: { minWidth: 0, flex: 1 } },
+                          h('div', { className: 'sc-server-name' }, connection.name),
+                          h('div', { className: 'sc-server-meta' }, `${connection.username}@${connection.host}:${connection.port}${statusOf(connection.id) && statusOf(connection.id) !== 'unknown' ? ` · ${statusText(t, statusOf(connection.id))}` : ''}`),
+                        ),
                       ),
+                      h('button', {
+                        className: 'sc-server-edit',
+                        title: t('common.edit'),
+                        'aria-label': `${t('common.edit')} ${connection.name}`,
+                        onClick: (event) => {
+                          event.stopPropagation()
+                          if (mainCollapsed) setMainCollapsed(false)
+                          setDialog({ mode: 'edit', server: connection })
+                        },
+                      }, h(Icon, { name: 'edit', size: 13 })),
                     ),
                   ),
                 ),
@@ -6216,6 +6242,13 @@ window.__ModuleLoader__.load({
               },
               (connections ?? []).map((connection) => h('option', { key: connection.id, value: connection.id }, `${connection.name} · ${connection.host} · ${statusText(t, statusOf(connection.id))}`)),
             ),
+            h('button', {
+              className: 'sc-btn sc-iconbtn',
+              onClick: () => { if (selected) setDialog({ mode: 'edit', server: selected }) },
+              disabled: !selected,
+              title: t('common.edit'),
+              'aria-label': t('common.edit'),
+            }, h(Icon, { name: 'edit', size: 14 })),
             h('button', { className: 'sc-btn sc-iconbtn', onClick: () => setDialog({ mode: 'add' }), title: t('rail.add'), 'aria-label': t('rail.add') }, h(Icon, { name: 'plus', size: 15 })),
           ),
           selected
