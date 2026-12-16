@@ -28,7 +28,7 @@ export function apply(ctx) {
     () =>
       ctx.inject(['tools'], (toolCtx) => {
         toolCtx.effect(
-          () => toolCtx.tools.register(createTool(service)),
+          () => toolCtx.tools.register(createTool(service, ctx)),
           'server-console: agent tool',
         )
       }).dispose,
