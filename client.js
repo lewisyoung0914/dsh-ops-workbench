@@ -304,6 +304,10 @@ window.__ModuleLoader__.load({
       'form.note': '备注',
       'form.qpsCommand': 'QPS 命令',
       'form.qpsCommandHint': '可选。返回单个计数值的只读命令，插件会采样两次计算速率。留空则自动检测 Nginx 或 Kubernetes。',
+      'form.execEnabled': '允许 Agent 执行命令',
+      'form.execEnabledHint': '开启后 Agent 才能通过 server_console 的 exec 执行命令；白名单外的命令每次都需要你确认。',
+      'form.execAllow': '免确认命令前缀',
+      'form.execAllowHint': '每行一条，按前缀匹配（到空白或命令结束才算命中）。含分号、管道、重定向、$、反引号、换行等控制符的命令永远不走免确认。',
       'form.advanced': '高级选项',
       'form.test': '测试连接',
       'form.testing': '正在连接…',
@@ -725,6 +729,10 @@ window.__ModuleLoader__.load({
       'form.note': 'Note',
       'form.qpsCommand': 'QPS command',
       'form.qpsCommandHint': 'Optional read-only command that prints one counter. It is sampled twice to compute the rate. Leave blank to auto-detect Nginx or Kubernetes.',
+      'form.execEnabled': 'Allow the Agent to run commands',
+      'form.execEnabledHint': 'When on, the Agent can run commands through server_console exec; commands outside the allowlist ask you every time.',
+      'form.execAllow': 'Command prefixes that skip confirmation',
+      'form.execAllowHint': 'One per line, matched as a prefix ending at whitespace or the end of the command. Commands containing shell control characters (semicolons, pipes, redirects, $, backticks, newlines) never skip confirmation.',
       'form.advanced': 'Advanced',
       'form.test': 'Test connection',
       'form.testing': 'Connecting…',
@@ -4426,9 +4434,11 @@ window.__ModuleLoader__.load({
         authType: server?.authType ?? 'password',
         note: server?.note ?? '',
         qpsCommand: server?.qpsCommand ?? '',
+        execEnabled: server?.execEnabled === true,
+        execAllow: Array.isArray(server?.execAllow) ? server.execAllow.join('\n') : '',
       })
       const [secret, setSecret] = useState({ password: '', privateKey: '', passphrase: '' })
-      const [advanced, setAdvanced] = useState(Boolean(server?.qpsCommand))
+      const [advanced, setAdvanced] = useState(Boolean(server?.qpsCommand || server?.execEnabled || (server?.execAllow?.length ?? 0) > 0))
       const [busy, setBusy] = useState(false)
       const [testing, setTesting] = useState(false)
       const [testResult, setTestResult] = useState(null)
@@ -4437,6 +4447,12 @@ window.__ModuleLoader__.load({
 
       const update = (key) => (event) => {
         setForm((current) => ({ ...current, [key]: event.target.value }))
+        setDirty(true)
+        setTestResult(null)
+        setError(null)
+      }
+      const updateFlag = (key) => (event) => {
+        setForm((current) => ({ ...current, [key]: event.target.checked }))
         setDirty(true)
         setTestResult(null)
         setError(null)
@@ -4462,6 +4478,8 @@ window.__ModuleLoader__.load({
         authType: form.authType,
         note: form.note,
         qpsCommand: form.qpsCommand,
+        execEnabled: form.execEnabled,
+        execAllow: form.execAllow,
       })
       const secretPayload = () => {
         const value = {}
@@ -4582,6 +4600,14 @@ window.__ModuleLoader__.load({
                   h('label', { className: 'sc-label', htmlFor: 'sc-field-qps-command' }, t('form.qpsCommand')),
                   h('textarea', { id: 'sc-field-qps-command', className: 'sc-textarea', value: form.qpsCommand, onChange: update('qpsCommand'), spellCheck: false, placeholder: 'wc -l < /var/log/nginx/access.log' }),
                   h('div', { className: 'sc-hint' }, t('form.qpsCommandHint')),
+                  h('label', { className: 'sc-check', style: { marginTop: 4 } },
+                    h('input', { type: 'checkbox', checked: form.execEnabled, onChange: updateFlag('execEnabled') }),
+                    t('form.execEnabled'),
+                  ),
+                  h('div', { className: 'sc-hint' }, t('form.execEnabledHint')),
+                  h('label', { className: 'sc-label', htmlFor: 'sc-field-exec-allow', style: { marginTop: 4 } }, t('form.execAllow')),
+                  h('textarea', { id: 'sc-field-exec-allow', className: 'sc-textarea', value: form.execAllow, onChange: update('execAllow'), spellCheck: false, placeholder: 'ps\ndocker ps' }),
+                  h('div', { className: 'sc-hint' }, t('form.execAllowHint')),
                 )
               : null,
           ),
