@@ -4,7 +4,7 @@
 
 A server inspection panel for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): SSH inspection, systemd, Kubernetes, Docker, a remote file manager, QPS, error logs, and a DSH Agent conversation bound to the selected server — all inside one sidebar panel.
 
-**Inspection is read-only** — nothing is started, stopped, restarted or deleted. The file manager reads and writes over SFTP with the same rights as your SSH user, and only touches the server when you act in that tab.
+**Inspection is read-only by default** — nothing is started, stopped, restarted or deleted. Only a connection that explicitly enables Agent command execution gets the `exec` action: allowlisted command prefixes run directly, every other command waits for your approval. The file manager reads and writes over SFTP with the same rights as your SSH user, and only touches the server when you act in that tab.
 
 ![Overview](docs/screenshots/overview.png)
 
@@ -131,7 +131,7 @@ Search for `ops-workbench` under **Plugins → Plugin marketplace → Discover**
 
 ## Agent tool
 
-The host registers one read-only tool, `server_console`, which the agent can call directly:
+The host registers one tool, `server_console`, which the agent can call directly. Every action is read-only except `exec`, which is off by default per connection:
 
 | action | Description | Key parameters |
 |---|---|---|
@@ -147,6 +147,7 @@ The host registers one read-only tool, `server_console`, which the agent can cal
 | `files` | List a remote directory | `server`, `path` |
 | `file-read` | Read a remote text file | `server`, `path` |
 | `logs` | System / service / Nginx error logs | `server`, `source`, `unit`, `lines` |
+| `exec` | Run one non-interactive command (only on connections that enabled it; allowlisted prefixes run directly, otherwise the user approves each command) | `server`, `command`, `timeoutMs` |
 
 ## HTTP routes
 
@@ -172,9 +173,9 @@ The host registers them through DSH's `connection.fetch` under `/api/server-cons
 - Passwords, private keys and passphrases are encrypted with AES-256-GCM in `$DSH_HOME/storages/server-console/secrets.json`; the key is `secret.key` in the same directory.
 - Connection metadata lives in `connections.json` in the same directory, without plaintext secrets.
 - The key sits next to the data, so security rests on the operating system's file permissions — keep the DSH home directory readable only by your account.
-- The inspection tabs only run a fixed set of read-only commands: `/proc`, `df`, `ps`, `systemctl show/list-units`, `journalctl`, `tail`, `wc`, `kubectl get`/`logs`, `docker info/version/ps/stats/system df/logs`. The only mutating command is a QPS command you configure yourself.
+- The inspection tabs only run a fixed set of read-only commands: `/proc`, `df`, `ps`, `systemctl show/list-units`, `journalctl`, `tail`, `wc`, `kubectl get`/`logs`, `docker info/version/ps/stats/system df/logs`. The only mutating command they run is a QPS command you configure yourself. The Agent's `exec` action is separate and off unless you enable it on that connection.
 - The file tab reads and writes over SFTP as your SSH user, so it can do exactly what that account can do by hand: no sudo escalation, no extra `chown`/`chmod` powers, and the server rejects anything the account may not touch.
-- File writes require the request marker and a DSH-authorized connection. On the agent side only `files` (list) and `file-read` are exposed, so a conversation cannot modify files through the tool.
+- File writes require the request marker and a DSH-authorized connection. On the agent side `files` (list) and `file-read` stay read-only; only `exec`, on connections where you enabled it and subject to the allowlist and approval gate, can change anything.
 - The terminal is a full interactive shell with exactly your SSH account's rights — no sudo escalation. Its routes require the request marker and a DSH-authorized connection, and no terminal action is exposed to the agent.
 - Right-click a file row to add the whole file, or right-click inside the editor to add the current line or the selected range. Pending references show above the agent input, can be removed with `×`, and are appended to the next message as `ssh://user@host/path#L12-L24` so the agent can read them back with the `server_console` tool. The same menu keeps copy / paste and “copy reference”.
 - Terminal sessions live in the host process and are reclaimed after 30 minutes idle; when more than six exist the least recently used one is dropped.

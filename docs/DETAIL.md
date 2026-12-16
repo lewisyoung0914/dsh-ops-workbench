@@ -40,11 +40,11 @@
 - 密码、私钥和私钥口令使用 AES-256-GCM 加密后保存在 `$DSH_HOME/storages/server-console/secrets.json`，密钥文件为同目录下的 `secret.key`。
 - 连接元数据保存在同目录的 `connections.json`，不包含明文密钥。
 - 加密密钥与数据位于同一用户目录，安全性依赖操作系统账户权限；请确保 DSH 主目录只对本人可读。
-- 面板的巡检功能只调用固定的只读命令：读取 `/proc`、`df`、`ps`、`systemctl show/list-units`、`journalctl`、`tail`，Docker 巡检所需的 `docker info/version/ps/stats/system df/logs`，以及 QPS 检测和 Kubernetes 读取所需的 `wc`/`kubectl get`/`kubectl get --raw`/`kubectl logs`。唯一的可变命令是用户自己配置的 QPS 命令；Kubernetes 操作按钮均为只读，不提供删除、重启或扩缩容；Docker 仅提供查看，不提供启动、停止、重启或删除容器。
+- 面板的巡检功能只调用固定的只读命令：读取 `/proc`、`df`、`ps`、`systemctl show/list-units`、`journalctl`、`tail`，Docker 巡检所需的 `docker info/version/ps/stats/system df/logs`，以及 QPS 检测和 Kubernetes 读取所需的 `wc`/`kubectl get`/`kubectl get --raw`/`kubectl logs`。巡检里唯一的可变命令是用户自己配置的 QPS 命令（Agent 的 `exec` 是单独的连接级开关，不在巡检里）；Kubernetes 操作按钮均为只读，不提供删除、重启或扩缩容；Docker 仅提供查看，不提供启动、停止、重启或删除容器。
 - 文件页通过 SFTP 使用当前 SSH 身份直接读写，能力边界就是这个账号本身：没有 sudo 提权，也没有 chown/chmod 之类的扩展能力，越权操作由服务器直接拒绝。写入与上传请求同样要求请求标记与 DSH 连接认证；Agent 侧只暴露 `files`（列目录）与 `file-read`（读文件），工具无法改文件。
 - 终端是完整的交互式 shell，权限与 SSH 账号一致，同样没有 sudo 提权；`terminal-open/input/resize/close/output` 五个接口都要求请求标记与 DSH 连接认证，Agent 侧没有暴露任何终端动作。终端会话只存在于 Host 进程内存，插件停用或进程退出即断开。
 - Host 侧的 HTTP 接口只接受带请求标记、且已通过 DSH 连接认证的调用；跨站请求无法携带该标记，也无法通过预检。
-- Agent 栏使用 DSH 的正常会话与权限流程；会话映射（服务器 ID → 会话 ID）保存在浏览器 localStorage，不包含 SSH 凭据。Agent 看到的服务器上下文来自当前选中的连接，查询服务器时使用只读的 `server_console` 工具。
+- Agent 栏使用 DSH 的正常会话与权限流程；会话映射（服务器 ID → 会话 ID）保存在浏览器 localStorage，不包含 SSH 凭据。Agent 看到的服务器上下文来自当前选中的连接，查询服务器时使用 `server_console` 工具；除按连接开启的 `exec` 外全部只读，`exec` 的白名单前缀免确认、其余每次经 DSH 原生审批。
 
 ## 已知限制
 

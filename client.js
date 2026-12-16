@@ -269,7 +269,7 @@ window.__ModuleLoader__.load({
       'permission.switching': '切换中…',
       'agent.boundHint': '会话绑定到当前服务器；切换服务器会切换会话',
       'agent.empty': '和这台服务器的 DSH Agent 对话',
-      'agent.emptyHint': '可以使用 DSH 的模型、技能、工具与权限；Agent 会通过 server_console 工具只读检查该服务器。',
+      'agent.emptyHint': '可以使用 DSH 的模型、技能、工具与权限；Agent 会通过 server_console 工具检查该服务器（默认只读，可在连接设置里开启执行命令）。',
       'agent.placeholder': '询问这台服务器，Enter 发送',
       'agent.send': '发送',
       'agent.sending': '发送中…',
@@ -694,7 +694,7 @@ window.__ModuleLoader__.load({
       'permission.switching': 'Switching…',
       'agent.boundHint': 'This chat is bound to the selected server; switching servers switches the session',
       'agent.empty': 'Chat with a DSH Agent about this server',
-      'agent.emptyHint': 'Uses DSH models, skills, tools, and permissions. The Agent reads this server through the read-only server_console tool.',
+      'agent.emptyHint': 'Uses DSH models, skills, tools, and permissions. The Agent inspects this server through the server_console tool (read-only unless command execution is enabled in the connection settings).',
       'agent.placeholder': 'Ask this server, Enter to send',
       'agent.send': 'Send',
       'agent.sending': 'Sending…',
@@ -4675,6 +4675,17 @@ window.__ModuleLoader__.load({
       return !(busy === true && id === sessionId)
     }
 
+    /**
+     * First-message context for the workbench Agent: the read-only instruction
+     * only matches connections that did not enable exec.
+     */
+    function agentBindingContext(server) {
+      const head = `当前绑定服务器：${server.name}（${server.username}@${server.host}:${server.port}，连接 id: ${server.id}）。需要服务器信息时请调用 server_console 工具；`
+      return server.execEnabled === true
+        ? `${head}该连接已开启执行命令：exec 只直接放行白名单前缀，其它命令会先请求用户确认。`
+        : `${head}只做只读操作，不要修改服务器。`
+    }
+
     function renderInline(text, keyPrefix = 'inline') {
       const source = String(text ?? '')
       const pattern = /(`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|\[[^\]\n]+\]\([^)\s]+\)|\*[^*\n]+\*|_[^_\n]+_)/g
@@ -5560,7 +5571,7 @@ window.__ModuleLoader__.load({
             return
           }
           const first = binding.session.getSnapshot().blank || !items.some((item) => item.kind === 'user')
-          const context = `当前绑定服务器：${server.name}（${server.username}@${server.host}:${server.port}，连接 id: ${server.id}）。需要服务器信息时请调用 server_console 工具；只做只读操作，不要修改服务器。`
+          const context = agentBindingContext(server)
           const refLines = refs.map((ref) => `- ${contextRefUrl(server, ref)}`)
           const refBlock = refLines.length
             ? `${text ? '\n\n' : ''}上下文文件：\n${refLines.join('\n')}`

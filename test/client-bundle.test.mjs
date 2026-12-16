@@ -135,3 +135,24 @@ test('the binding effect clears session state before the no-session guard', () =
   assert.ok(guard > 0, 'the effect must keep its no-session guard')
   assert.ok(reset < guard, 'setBinding(null) must run before the no-session guard')
 })
+
+test('the workbench agent context keeps the read-only instruction while exec is off', () => {
+  const agentBindingContext = extractFunction('agentBindingContext')
+  const text = agentBindingContext({
+    id: 's', name: 'prod', username: 'root', host: '10.0.0.5', port: 22, execEnabled: false,
+  })
+  assert.ok(text.includes('server_console'))
+  assert.ok(text.includes('只做只读操作'))
+  assert.ok(!text.includes('已开启执行命令'))
+})
+
+test('the workbench agent context describes the exec policy when the connection enabled it', () => {
+  const agentBindingContext = extractFunction('agentBindingContext')
+  const text = agentBindingContext({
+    id: 's', name: 'prod', username: 'root', host: '10.0.0.5', port: 22, execEnabled: true,
+  })
+  assert.ok(text.includes('server_console'))
+  assert.ok(!text.includes('只做只读操作'))
+  assert.ok(text.includes('已开启执行命令'))
+  assert.ok(text.includes('白名单'))
+})

@@ -4,7 +4,7 @@
 
 给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 用的服务器巡检面板：把 SSH 巡检、systemd、Kubernetes、Docker、文件管理、QPS、错误日志，以及一个绑定当前服务器的 DSH Agent 对话，收进侧边栏的一个面板里。
 
-**巡检部分全部只读** —— 不会启动、停止、重启或删除任何服务。文件页通过 SFTP 直接读写服务器文件，能力等同于你的 SSH 账号，只有你在那里显式操作时才会改动服务器。
+**巡检部分默认全部只读** —— 不会启动、停止、重启或删除任何服务。只有在你显式开启某台连接的 Agent 命令执行后，工具才会多出 `exec` 动作：命中的白名单前缀直接执行，其余命令每次都要等你确认。文件页通过 SFTP 直接读写服务器文件，能力等同于你的 SSH 账号，只有你在那里显式操作时才会改动服务器。
 
 ![概览](docs/screenshots/overview.png)
 
@@ -131,7 +131,7 @@ npm ci
 
 ## Agent 工具
 
-Host 侧注册了一个只读工具 `server_console`，Agent 可以在对话里直接调用：
+Host 侧注册了一个工具 `server_console`，Agent 可以在对话里直接调用。除 `exec` 外全部只读；`exec` 按连接开启、默认关闭：
 
 | action | 说明 | 关键参数 |
 |---|---|---|
@@ -147,6 +147,7 @@ Host 侧注册了一个只读工具 `server_console`，Agent 可以在对话里�
 | `files` | 列出远程目录 | `server`、`path` |
 | `file-read` | 读取远程文本文件 | `server`、`path` |
 | `logs` | 系统/服务/Nginx 错误日志 | `server`、`source`、`unit`、`lines` |
+| `exec` | 执行一条非交互命令（仅在已开启该功能的连接上可用；白名单前缀免确认，其余每次由你批准） | `server`、`command`、`timeoutMs` |
 
 ## HTTP 接口
 
@@ -172,9 +173,9 @@ Host 侧通过 DSH 的 `connection.fetch` 注册，前缀 `/api/server-console`�
 - 密码、私钥、私钥口令使用 AES-256-GCM 加密存放在 `$DSH_HOME/storages/server-console/secrets.json`，密钥文件为同目录的 `secret.key`。
 - 连接元数据在同目录的 `connections.json`，不含明文密钥。
 - 加密密钥与数据位于同一用户目录，安全性依赖操作系统账户权限，请确保 DSH 主目录只对你的账户可读。
-- 面板的巡检功能只调用固定的只读命令：`/proc`、`df`、`ps`、`systemctl show/list-units`、`journalctl`、`tail`、`wc`、`kubectl get`/`logs`、`docker info/version/ps/stats/system df/logs`。唯一的可变命令是你自己配置的 QPS 命令。
+- 面板的巡检功能只调用固定的只读命令：`/proc`、`df`、`ps`、`systemctl show/list-units`、`journalctl`、`tail`、`wc`、`kubectl get`/`logs`、`docker info/version/ps/stats/system df/logs`。它们唯一会跑的可变命令是你自己配置的 QPS 命令；Agent 的 `exec` 是单独的开关，不开启就没有。
 - 文件页通过 SFTP 使用你的 SSH 身份直接读写，能做的和你用这个账号登录后一样：没有 sudo 提权，也没有 `chown`、`chmod` 之类的额外能力，越权会被服务器直接拒绝。
-- 文件页的写入请求都要带请求标记并通过 DSH 连接认证；Agent 侧只暴露 `files`（列目录）和 `file-read`（读文件）两个只读动作，不能通过工具改文件。
+- 文件页的写入请求都要带请求标记并通过 DSH 连接认证；Agent 侧的 `files`（列目录）和 `file-read`（读文件）仍然是只读的，只有在你为该连接开启 `exec` 并通过白名单/逐次审批后，Agent 才能改动服务器。
 - 终端是完整的交互式 shell，权限与你的 SSH 账号一致，没有 sudo 提权；`terminal-*` 接口同样要求请求标记与 DSH 连接认证，Agent 侧没有暴露任何终端动作。
 - 终端会话保存在 Host 进程内存里，30 分钟无操作自动回收；超过 6 个时按最近使用时间淘汰最久没动的那个。
 - Kubernetes 与 Docker 只提供查看，没有删除、重启、扩缩容或 exec。
