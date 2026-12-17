@@ -74,6 +74,7 @@ test('bundle loads and injects every Remote namespace it reads', () => {
     'remote.session',
     'remote.workspace',
     'fileUpload',
+    'uiSession',
   ]) {
     assert.ok(loaded.inject.includes(key), `inject must declare ${key}`)
   }
@@ -155,4 +156,77 @@ test('the workbench agent context describes the exec policy when the connection 
   assert.ok(!text.includes('只做只读操作'))
   assert.ok(text.includes('已开启执行命令'))
   assert.ok(text.includes('白名单'))
+})
+
+// The question helpers sit between their tool-name matcher and the card
+// component; evaluate that slice so the assertions run the shipped bodies.
+function questionHelpers() {
+  const start = source.indexOf('const ASK_QUESTION_TOOLS =')
+  const end = source.indexOf('function AgentQuestions(')
+  assert.ok(start > 0, 'ASK_QUESTION_TOOLS must exist in client.js')
+  assert.ok(end > start, 'AgentQuestions must follow the question helpers')
+  return new Function(`${source.slice(start, end)}; return { parseAskQuestions, pendingAskRows }`)()
+}
+
+const askCall = {
+  type: 'event',
+  event: {
+    seq: 10,
+    type: 'tool/call',
+    data: {
+      callId: 'call_1',
+      name: 'ask_user_question',
+      arguments: JSON.stringify({
+        questions: [{
+          id: 'q1',
+          header: '确认',
+          question: '继续吗？',
+          multi_select: true,
+          options: [{ label: '是' }, { label: '否' }],
+        }],
+      }),
+    },
+  },
+}
+
+test('question parsing accepts the snake_case multi_select of the model schema', () => {
+  const { parseAskQuestions } = questionHelpers()
+  const rows = parseAskQuestions(askCall.event.data.arguments)
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].multiSelect, true)
+  assert.equal(rows[0].question, '继续吗？')
+})
+
+test('an unanswered ask_user_question call stays pending in the event window', () => {
+  const { pendingAskRows } = questionHelpers()
+  const rows = pendingAskRows([askCall])
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].callId, 'call_1')
+  assert.equal(rows[0].questions[0].id, 'q1')
+})
+
+test('a tool result closes the derived question row', () => {
+  const { pendingAskRows } = questionHelpers()
+  const result = {
+    type: 'event',
+    event: {
+      seq: 11,
+      type: 'tool/result',
+      data: { message: { toolCallId: 'call_1', content: [] } },
+    },
+  }
+  assert.deepEqual(pendingAskRows([askCall, result]), [])
+})
+
+// The built-in user-questions UI publishes the live request (with the answer
+// channel) into uiSession.pendingInteractions. A blocking ask has no entry in
+// the userQuestions projection, and answering it only through
+// remote.userQuestions.answer is rejected by the 0.3 host, so the panel must
+// render and answer the published card instead.
+test('the agent panel renders and answers the live pending interaction', () => {
+  assert.match(source, /dshCtx\?\.uiSession\?\.pendingInteractions/)
+  assert.match(source, /value\.kind === 'question' \|\| value\.kind === 'plan-review'/)
+  assert.match(source, /row\.pending\.answer\(\{ answers \}\)/)
+  const injectLine = source.match(/inject: \[[^\]]*\]/g)?.at(-1) ?? ''
+  assert.ok(injectLine.includes("'uiSession'"), 'the client must inject uiSession')
 })

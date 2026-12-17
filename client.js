@@ -281,6 +281,7 @@ window.__ModuleLoader__.load({
       'agent.customAnswer': '输入回答',
       'agent.permissionRequest': '需要你的确认',
       'agent.question': '需要你的选择',
+      'agent.answerNotAccepted': '回答没有被接受，问题可能已经结束',
       'agent.failed': '失败',
       'agent.done': '完成',
       'agent.createFailed': '创建会话失败',
@@ -706,6 +707,7 @@ window.__ModuleLoader__.load({
       'agent.customAnswer': 'Type an answer',
       'agent.permissionRequest': 'Your confirmation is needed',
       'agent.question': 'Your answer is needed',
+      'agent.answerNotAccepted': 'The answer was not accepted — the question may have ended',
       'agent.failed': 'failed',
       'agent.done': 'done',
       'agent.createFailed': 'Could not create a session',
@@ -4976,7 +4978,7 @@ window.__ModuleLoader__.load({
           ...(typeof item.detail === 'string' && item.detail ? { detail: item.detail } : {}),
           ...(typeof item.header === 'string' && item.header ? { header: item.header } : {}),
           ...(Array.isArray(item.options) ? { options: item.options.filter((option) => option && typeof option.label === 'string') } : {}),
-          ...(item.multiSelect === true ? { multiSelect: true } : {}),
+          ...(item.multiSelect === true || item.multi_select === true ? { multiSelect: true } : {}),
           ...(item.intent && typeof item.intent === 'object' ? { intent: item.intent } : {}),
         }))
       return questions.length > 0 ? questions : null
@@ -5021,7 +5023,7 @@ window.__ModuleLoader__.load({
         const questions = row.questions ?? []
         const answers = []
         for (const question of questions) {
-          const draft = drafts[`${row.callId}:${question.id}`] ?? {}
+          const draft = drafts[`${row.key ?? row.callId}:${question.id}`] ?? {}
           const selected = draft.selected ?? []
           const custom = draft.custom?.trim() ?? ''
           if (selected.length === 0 && !custom) {
@@ -5032,8 +5034,13 @@ window.__ModuleLoader__.load({
         }
         setBusy(row.callId)
         try {
-          const result = await remote.userQuestions.answer(sessionId, row.callId, { answers })
-          if (!result.ok) throw new Error(result.error.message)
+          if (row.pending && typeof row.pending.answer === 'function') {
+            await row.pending.answer({ answers })
+          } else {
+            const result = await remote.userQuestions.answer(sessionId, row.callId, { answers })
+            if (result && result.ok === false) throw new Error(result.error?.message ?? t('agent.answerNotAccepted'))
+            if (result && result.value === false) throw new Error(t('agent.answerNotAccepted'))
+          }
         } catch (error) {
           onError(error.message)
         } finally {
@@ -5043,11 +5050,12 @@ window.__ModuleLoader__.load({
 
       return h('div', { className: 'sc-agent-questions' },
         rows.map((row) => {
+          const rowKey = row.key ?? row.callId
           const approval = (row.questions ?? []).some((question) => question?.intent?.kind === 'approval' || question?.intent?.kind === 'plan-review')
-          return h('div', { key: row.callId, className: 'sc-question-card' },
+          return h('div', { key: rowKey, className: 'sc-question-card' },
           h('div', { className: 'sc-question-head' }, h(Icon, { name: approval ? 'lock' : 'info', size: 14 }), approval ? t('agent.permissionRequest') : t('agent.question')),
           (row.questions ?? []).map((question) => {
-            const key = `${row.callId}:${question.id}`
+            const key = `${rowKey}:${question.id}`
             const draft = drafts[key] ?? { selected: [], custom: '' }
             const options = (question.options?.length
               ? question.options.map((option) => option.label)
@@ -5308,6 +5316,7 @@ window.__ModuleLoader__.load({
       const [windowState, setWindowState] = useState(null)
       const [snapshot, setSnapshot] = useState(null)
       const [questions, setQuestions] = useState([])
+      const [pendingCard, setPendingCard] = useState(null)
       const [retryKey, setRetryKey] = useState(0)
       const [error, setError] = useState(null)
       const [draft, setDraft] = useState('')
@@ -5446,6 +5455,20 @@ window.__ModuleLoader__.load({
         }
       }, [sessionId, sessions, retryKey])
 
+      useEffect(() => {
+        const source = dshCtx?.uiSession?.pendingInteractions
+        if (!source || !sessionId) {
+          setPendingCard(null)
+          return undefined
+        }
+        const sync = () => {
+          const value = source.getSnapshot()?.get?.(sessionId) ?? null
+          setPendingCard(value && (value.kind === 'question' || value.kind === 'plan-review') ? value : null)
+        }
+        sync()
+        return source.subscribe(sync)
+      }, [dshCtx, sessionId])
+
       const items = useMemo(() => chatItems(windowState?.entries ?? []), [windowState])
       const running = snapshot?.running === true
       const busy = running || sending
@@ -5453,8 +5476,21 @@ window.__ModuleLoader__.load({
         const derived = pendingAskRows(windowState?.entries ?? [])
         const seen = new Set(derived.map((row) => row.callId))
         const extra = (questions ?? []).filter((row) => row?.callId && !seen.has(row.callId))
-        return [...derived, ...extra]
-      }, [windowState, questions])
+        const rows = [...derived, ...extra]
+        if (!pendingCard) return rows
+        // The live request carries the answer channel (a Remote waterfall for
+        // blocking asks, the reply RPC for timed ones); it wins over the rows
+        // reconstructed from the log, which can only display.
+        const pendingCallId = pendingCard.callId ?? null
+        const rest = pendingCallId ? rows.filter((row) => row.callId !== pendingCallId) : []
+        return [{
+          callId: pendingCallId ?? pendingCard.key,
+          key: pendingCard.key,
+          questions: pendingCard.questions ?? [],
+          state: pendingCard.state,
+          pending: pendingCard,
+        }, ...rest]
+      }, [windowState, questions, pendingCard])
       const sessionError = snapshot?.promptError?.error?.message ?? snapshot?.lastAgentError ?? null
       const displayError = error ?? sessionError
       const historyIds = [...new Set([sessionId, ...(entry.ids ?? [])].filter(Boolean))].slice(0, 8)
@@ -6336,7 +6372,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'sessions', 'remote', 'remote.permissionPresets', 'remote.userQuestions', 'remote.session', 'remote.workspace', 'fileUpload'],
+      inject: ['slots', 'locale', 'sessions', 'remote', 'remote.permissionPresets', 'remote.userQuestions', 'remote.session', 'remote.workspace', 'fileUpload', 'uiSession'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, 'zh', zh), 'server-console: locale zh')
         ctx.effect(() => ctx.locale.register(NS, 'en', en), 'server-console: locale en')
