@@ -2,7 +2,7 @@ window.__ModuleLoader__.load({
   id: 'dsh-ops-workbench',
   factory(require) {
     const React = require('react')
-    const { useCallback, useEffect, useMemo, useRef, useState } = React
+    const { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } = React
     const h = React.createElement
     const NS = 'server-console'
 
@@ -276,6 +276,7 @@ window.__ModuleLoader__.load({
       'agent.stop': '停止',
       'agent.running': 'Agent 正在执行…',
       'agent.loadOlder': '加载更早的对话',
+      'agent.loadingOlder': '正在加载更早的对话…',
       'agent.answer': '提交',
       'agent.chooseOption': '请先选择一个选项或填写回答',
       'agent.customAnswer': '输入回答',
@@ -702,6 +703,7 @@ window.__ModuleLoader__.load({
       'agent.stop': 'Stop',
       'agent.running': 'Agent is working…',
       'agent.loadOlder': 'Load earlier messages',
+      'agent.loadingOlder': 'Loading earlier messages…',
       'agent.answer': 'Submit',
       'agent.chooseOption': 'Choose an option or type an answer first',
       'agent.customAnswer': 'Type an answer',
@@ -5324,6 +5326,8 @@ window.__ModuleLoader__.load({
       const [elapsed, setElapsed] = useState(0)
       const [attachments, setAttachments] = useState([])
       const [historyOpen, setHistoryOpen] = useState(false)
+      const [loadingOlder, setLoadingOlder] = useState(false)
+      const [olderTick, setOlderTick] = useState(0)
       const [clearArmed, setClearArmed] = useState(false)
       const [, setHistoryTick] = useState(0)
       const creatingRef = useRef(false)
@@ -5333,6 +5337,8 @@ window.__ModuleLoader__.load({
       const historyRef = useRef(null)
       const uploadSeq = useRef(0)
       const stickRef = useRef(true)
+      const olderBusyRef = useRef(false)
+      const olderAnchorRef = useRef(null)
 
       useEffect(() => {
         saveAgentMap(map)
@@ -5587,6 +5593,14 @@ window.__ModuleLoader__.load({
         node.style.height = `${Math.min(140, Math.max(24, node.scrollHeight))}px`
       }, [draft])
 
+      useLayoutEffect(() => {
+        const node = logRef.current
+        const anchor = olderAnchorRef.current
+        if (!node || !anchor) return
+        olderAnchorRef.current = null
+        node.scrollTop = anchor.top + Math.max(0, node.scrollHeight - anchor.height)
+      }, [olderTick])
+
       const bottomKey = items.length + (items[items.length - 1]?.text?.length ?? 0)
       useEffect(() => {
         const node = logRef.current
@@ -5637,12 +5651,21 @@ window.__ModuleLoader__.load({
       }
 
       const loadOlder = async () => {
-        if (!binding) return
+        if (!binding || olderBusyRef.current) return
+        const node = logRef.current
+        if (node) olderAnchorRef.current = { top: node.scrollTop, height: node.scrollHeight }
+        olderBusyRef.current = true
+        setLoadingOlder(true)
         try {
           await binding.session.loadOlder()
           binding.session.consumeOlder?.()
         } catch (cause) {
+          olderAnchorRef.current = null
           setError(cause.message)
+        } finally {
+          olderBusyRef.current = false
+          setLoadingOlder(false)
+          setOlderTick((value) => value + 1)
         }
       }
 
@@ -5719,7 +5742,15 @@ window.__ModuleLoader__.load({
         h('div', { className: 'sc-agent-log', ref: logRef, onScroll: (event) => {
           const node = event.currentTarget
           stickRef.current = node.scrollHeight - node.scrollTop - node.clientHeight < 40
+          if (node.scrollTop <= 24 && windowState?.hasMore && !olderBusyRef.current) void loadOlder()
         } },
+          windowState?.hasMore
+            ? h('button', {
+                className: 'sc-btn ghost sc-agent-more',
+                disabled: loadingOlder,
+                onClick: () => { void loadOlder() },
+              }, loadingOlder ? t('agent.loadingOlder') : t('agent.loadOlder'))
+            : null,
           !binding && !error
             ? h('div', { className: 'sc-agent-loading' }, h('div', { className: 'sc-skeleton', style: { height: 54 } }), h('div', { className: 'sc-skeleton', style: { height: 84 } }), h('div', { className: 'sc-skeleton', style: { height: 42 } }))
             : items.length === 0
@@ -5747,7 +5778,6 @@ window.__ModuleLoader__.load({
                   }
                   return h('div', { key: `${item.seq}-${index}`, className: 'sc-agent-error' }, h(Icon, { name: 'alert', size: 14 }), h('span', null, item.text))
                 }),
-          windowState?.hasMore ? h('button', { className: 'sc-btn ghost sc-agent-more', onClick: loadOlder }, t('agent.loadOlder')) : null,
         ),
         busy ? h('div', { className: 'sc-agent-running' },
           h('span', { className: 'sc-agent-run-icon' }, h(Icon, { name: 'send', size: 13 })),

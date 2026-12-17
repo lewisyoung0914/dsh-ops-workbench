@@ -24,6 +24,7 @@ function loadPlugin() {
             createElement: () => null,
             useCallback: (fn) => fn,
             useEffect: () => {},
+            useLayoutEffect: () => {},
             useMemo: (fn) => fn(),
             useRef: (value) => ({ current: value }),
             useState: (value) => [value, () => {}],
@@ -229,4 +230,25 @@ test('the agent panel renders and answers the live pending interaction', () => {
   assert.match(source, /row\.pending\.answer\(\{ answers \}\)/)
   const injectLine = source.match(/inject: \[[^\]]*\]/g)?.at(-1) ?? ''
   assert.ok(injectLine.includes("'uiSession'"), 'the client must inject uiSession')
+})
+
+// The history control belongs above the oldest message, and paging must not
+// throw the reader back to the top or bottom: the visible message stays put.
+test('the load-older button sits above the message list and keeps the scroll anchor', () => {
+  const logStart = source.indexOf("className: 'sc-agent-log'")
+  assert.ok(logStart > 0, 'the transcript scroller must exist')
+  const mapIndex = source.indexOf('items.map(', logStart)
+  const moreIndex = source.indexOf('sc-agent-more', logStart)
+  assert.ok(mapIndex > logStart, 'the transcript list must follow the scroller')
+  assert.ok(moreIndex > logStart, 'the load-older button must live inside the scroller')
+  assert.ok(moreIndex < mapIndex, 'the load-older button must render before the messages')
+  assert.ok(
+    source.includes('olderAnchorRef.current = { top: node.scrollTop, height: node.scrollHeight }'),
+    'loading older must record the scroll anchor first',
+  )
+  assert.ok(
+    source.includes('anchor.top + Math.max(0, node.scrollHeight - anchor.height)'),
+    'the anchor must be restored after older entries arrive',
+  )
+  assert.ok(source.includes('node.scrollTop <= 24'), 'scrolling to the top must page in older entries')
 })
